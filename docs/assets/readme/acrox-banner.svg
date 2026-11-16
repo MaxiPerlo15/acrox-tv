@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" fill="none">
+  <defs>
+    <linearGradient id="back" x1="40" y1="20" x2="1230" y2="310" gradientUnits="userSpaceOnUse"><stop stop-color="#090A12"/><stop offset=".62" stop-color="#121B3D"/><stop offset="1" stop-color="#080911"/></linearGradient>
+    <linearGradient id="edge" x1="850" y1="55" x2="1190" y2="268" gradientUnits="userSpaceOnUse"><stop stop-color="#3768FF"/><stop offset="1" stop-color="#925BFF"/></linearGradient>
+  </defs>
+  <rect width="1280" height="320" rx="22" fill="url(#back)"/>
+  <path d="M0 253H1280" stroke="#36527C" stroke-opacity=".55"/>
+  <path d="M0 260H485" stroke="#426BFF" stroke-width="3"/>
+  <path d="M485 260H670" stroke="#8B5CFF" stroke-width="3"/>
+  <g opacity=".26" stroke="#91B5E7"><path d="M770 0v320M838 0v320M906 0v320M974 0v320M1042 0v320M1110 0v320M1178 0v320"/><path d="M700 64h580M700 128h580M700 192h580M700 256h580"/></g>
+  <rect x="748" y="46" width="437" height="210" rx="20" stroke="url(#edge)" stroke-width="2" opacity=".75"/>
+  <rect x="772" y="70" width="389" height="162" rx="12" fill="#0A1833" stroke="#A5C8F0" stroke-opacity=".32"/>
+  <path d="M937 119L937 201L1005 160Z" fill="url(#edge)"/>
+  <circle cx="1105" cy="104" r="9" fill="#8B5CFF"/>
+  <text x="76" y="96" fill="#8DB7EA" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" letter-spacing="4">PRODUCCIÓN AUDIOVISUAL · CONTENIDO</text>
+  <text x="72" y="177" fill="#F3F8FF" font-family="Arial, Helvetica, sans-serif" font-size="67" font-weight="800" letter-spacing="-2">ACROX TV</text>
+  <text x="77" y="220" fill="#B6C7DF" font-family="Arial, Helvetica, sans-serif" font-size="22">Una casa para proyectos, programas y sus historias.</text>
+  <text x="78" y="291" fill="#90A7C7" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" letter-spacing="2">PRODUCCIÓN · CONTENIDO · PROYECTOS</text>
+  <text x="1090" y="291" fill="#B9D2E8" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="2">ACROX / 01</text>
+</svg>
