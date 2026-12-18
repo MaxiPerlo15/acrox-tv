@@ -127,19 +127,41 @@ test.describe("program media previews", () => {
     await expectPreviewPlayerToFillContainer(latestPreview, "Alta episodio más reciente");
   });
 
-  test("reuses the home carousel contract for scoped Episodios without external controls", async ({ page }) => {
+  test("reuses the home carousel contract for scoped Más vistos without external controls", async ({ page }) => {
     const mediaRow = page.getByRole("region", { name: "Medios del programa" });
-    const episodesCarousel = mediaRow.getByRole("region", { name: "Episodios" });
+    const popularCarousel = mediaRow.getByRole("region", { name: "Más vistos" });
 
-    await expect(episodesCarousel.getByRole("button", { name: /Reproducir Alta episodio más reciente/i })).toBeVisible();
-    await expect(episodesCarousel.getByRole("button", { name: /Siguiente|Anterior|Ir al item/i })).toHaveCount(0);
+    await expect(popularCarousel.getByRole("button", { name: /Reproducir Alta episodio más visto/i })).toBeVisible();
+    await expect(popularCarousel.locator(".carousel-track .social-card img")).toHaveCount(episodes.length);
+    await expect(popularCarousel.getByRole("button", { name: /Siguiente|Anterior|Ir al item/i })).toHaveCount(0);
 
-    const beforeEpisodesAutoSlide = await readCarouselPosition(episodesCarousel);
+    const beforeEpisodesAutoSlide = await readCarouselPosition(popularCarousel);
     await page.waitForTimeout(4_700);
-    const afterEpisodesAutoSlide = await readCarouselPosition(episodesCarousel);
+    const afterEpisodesAutoSlide = await readCarouselPosition(popularCarousel);
 
     expect(afterEpisodesAutoSlide.translateX).toBeLessThan(beforeEpisodesAutoSlide.translateX - 1);
     expect(afterEpisodesAutoSlide.firstCardX).toBeLessThan(beforeEpisodesAutoSlide.firstCardX - 1);
+  });
+
+  test("shows only the five most watched episodes in descending view order", async ({ page }) => {
+    const items = [12, 100, 50, 500, 9, 150].map((viewCount, index) => ({
+      ...episodes[0],
+      videoId: `popular-${index}`,
+      title: `Episodio popular ${index + 1}`,
+      viewCount
+    }));
+    await page.route(`**/api/acroxtv-feed/${programSlug}`, (route) => route.fulfill({
+      json: { ...programFeed, episodes: { ...programFeed.episodes, items } }
+    }));
+    await page.reload();
+
+    const carousel = page.getByRole("region", { name: "Más vistos", exact: true });
+    const thumbnails = carousel.locator(".carousel-track .social-card img");
+    await expect(thumbnails).toHaveCount(5);
+    for (const [position, index] of [3, 5, 1, 2, 0].entries()) {
+      await expect(thumbnails.nth(position)).toHaveAttribute("alt", items[index].title);
+    }
+    await expect(carousel.getByRole("button", { name: `Reproducir ${items[4].title}` })).toHaveCount(0);
   });
 
   test("keeps the program feed isolated and renders an honest unavailable Instagram card plus Footer", async ({ page }) => {
@@ -184,17 +206,17 @@ test.describe("program media previews", () => {
     expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
-  test("presents a dominant lead preview beside Más visto above the archive row on desktop", async ({ page }) => {
+  test("presents a dominant lead preview beside Todos los episodios above the popular row on desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 960 });
 
     const media = page.getByRole("region", { name: "Medios del programa" });
     const lead = media.getByRole("region", { name: "Último episodio" });
-    const cards = media.getByRole("region", { name: /^(Más visto|Episodios|Instagram)$/ });
+    const cards = media.getByRole("region", { name: /^(Todos los episodios|Más vistos|Instagram)$/ });
 
     await expect(media).toBeVisible();
     await expect(lead.getByRole("button", { name: /Reproducir Alta episodio más reciente/i })).toBeVisible();
     await expect(cards).toHaveCount(3);
-    await settleRevealedCards(media.getByRole("region", { name: /^(Más visto|Episodios)$/ }));
+    await settleRevealedCards(media.getByRole("region", { name: /^(Todos los episodios|Más vistos)$/ }));
     await expect(media.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ })).toBeVisible();
 
     const [leadBox, outerFrame, previewBox, mostViewed, episodes, instagram, mediaBox] = await Promise.all([
@@ -228,11 +250,11 @@ test.describe("program media previews", () => {
 
     const media = page.getByRole("region", { name: "Medios del programa" });
     const lead = media.getByRole("region", { name: "Último episodio" });
-    const cards = media.getByRole("region", { name: /^(Más visto|Episodios|Instagram)$/ });
+    const cards = media.getByRole("region", { name: /^(Todos los episodios|Más vistos|Instagram)$/ });
 
     await expect(lead).toBeVisible();
     await expect(cards).toHaveCount(3);
-    await settleRevealedCards(media.getByRole("region", { name: /^(Más visto|Episodios)$/ }));
+    await settleRevealedCards(media.getByRole("region", { name: /^(Todos los episodios|Más vistos)$/ }));
     await expect(media.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ })).toBeVisible();
 
     const [leadBox, previewBox, firstCard, secondCard, thirdCard] = await Promise.all([
@@ -265,7 +287,7 @@ for (const [slug, width, height, state, mobile] of [
 ] as const) {
   test.describe(`${slug} at ${width}×${height}`, () => {
     test.use({ hasTouch: mobile, viewport: { width, height } });
-    test("scrolls and plays scoped Más visto", async ({ page }) => {
+    test("scrolls and plays the full scoped episode archive", async ({ page }) => {
       const feedEpisodes = [12, 100, 50, 500, 9, 150].map((viewCount, index) => ({
         ...episodes[0],
         viewCount,
@@ -294,29 +316,24 @@ for (const [slug, width, height, state, mobile] of [
 
       const lead = page.getByRole("region", { name: "Último episodio" });
       const latest = lead.getByRole("button", { name: `Reproducir ${feedEpisodes[0].title}` });
-      const mostViewed = page.getByRole("region", { name: "Más visto" });
-      const ranking = mostViewed.getByRole("list", { name: "Ranking por reproducciones" });
-      const rows = ranking.getByRole("button");
-      const lower = feedEpisodes[4];
-      const expectedOrder = [3, 5, 1, 2, 0, 4];
+      const archive = page.getByRole("region", { name: "Todos los episodios" });
+      const episodeList = archive.getByRole("list", { name: "Todos los episodios" });
+      const rows = episodeList.getByRole("button");
+      const older = feedEpisodes[5];
       await expect(latest).toBeVisible();
       await expect(lead.locator("iframe")).toHaveCount(0);
-      await expect(mostViewed.getByRole("heading", { name: "Más visto" })).toBeVisible();
+      await expect(archive.getByRole("heading", { name: "Todos los episodios" })).toBeVisible();
       await expect(rows).toHaveCount(feedEpisodes.length);
-      for (const [rank, index] of expectedOrder.entries()) {
-        const row = rows.nth(rank);
-        await expect(row).toHaveAccessibleName(`Reproducir ${feedEpisodes[index].title}`);
-        await expect(row.getByText(String(rank + 1), { exact: true })).toBeAttached();
+      for (const [index, episode] of feedEpisodes.entries()) {
+        const row = rows.nth(index);
+        await expect(row).toHaveAccessibleName(`Reproducir ${episode.title}`);
+        await expect(row.getByText(String(index + 1), { exact: true })).toBeAttached();
         await expect(row.locator("img")).toHaveCount(1);
       }
-      await expect(mostViewed.locator(".carousel-track")).toHaveCount(0);
-      await expect(mostViewed.getByText("Contenido ajeno")).toHaveCount(0);
+      await expect(archive.locator(".carousel-track")).toHaveCount(0);
+      await expect(archive.getByText("Contenido ajeno")).toHaveCount(0);
 
-      const archive = page.getByRole("region", { name: "Episodios" });
-      const archiveThumbnails = archive.locator(".carousel-track .social-card img");
-      await expect(archiveThumbnails).toHaveCount(4);
-      await expect(archiveThumbnails.first()).toHaveAttribute("alt", feedEpisodes[0].title);
-      expect(await ranking.evaluate((list) => ({
+      expect(await episodeList.evaluate((list) => ({
         vertical: list.scrollHeight > list.clientHeight,
         horizontal: list.scrollWidth > list.clientWidth
       }))).toEqual({ vertical: true, horizontal: false });
@@ -324,14 +341,14 @@ for (const [slug, width, height, state, mobile] of [
 
       const selected = rows.last();
       await expect(selected).not.toBeInViewport();
-      await ranking.focus();
-      await expect(ranking).toBeFocused();
+      await episodeList.focus();
+      await expect(episodeList).toBeFocused();
       for (const row of await rows.all()) {
         await page.keyboard.press("Tab");
         await expect(row).toBeFocused();
       }
       await expect(selected).toBeInViewport();
-      expect(await ranking.evaluate((list) => list.scrollTop)).toBeGreaterThan(0);
+      expect(await episodeList.evaluate((list) => list.scrollTop)).toBeGreaterThan(0);
       if (!mobile) {
         await selected.hover();
         const before = await page.evaluate(() => window.scrollY);
@@ -342,12 +359,12 @@ for (const [slug, width, height, state, mobile] of [
       if (mobile) await selected.tap();
       else await selected.press("Enter");
       await expect(selected).toHaveAttribute("aria-current", "true");
-      await expect(lead.getByTitle(lower.title)).toHaveAttribute("src", new RegExp(`youtube-nocookie\\.com/embed/${lower.videoId}\\?.*autoplay=1`));
-      await expect(mostViewed.locator("iframe")).toHaveCount(0);
+      await expect(lead.getByTitle(older.title)).toHaveAttribute("src", new RegExp(`youtube-nocookie\\.com/embed/${older.videoId}\\?.*autoplay=1`));
+      await expect(archive.locator("iframe")).toHaveCount(0);
       await expect(lead.getByRole("button", { name: "Cerrar reproductor" })).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(lead.locator("iframe")).toHaveCount(0);
-      await expect(lead.getByRole("button", { name: `Reproducir ${lower.title}` })).toBeVisible();
+      await expect(lead.getByRole("button", { name: `Reproducir ${older.title}` })).toBeVisible();
       await expect(selected).toBeFocused();
 
       await selected.press("Space");
@@ -356,7 +373,7 @@ for (const [slug, width, height, state, mobile] of [
       await expect(lead.locator("iframe")).toHaveCount(0);
       await expect(latest).toBeFocused();
       await expect(reset).toHaveCount(0);
-      await expect(mostViewed.locator('[aria-current="true"]')).toHaveCount(0);
+      await expect(archive.locator('[aria-current="true"]')).toHaveCount(0);
       expect(requests.sort()).toEqual(["GET /api/acroxtv-feed", `GET /api/acroxtv-feed/${slug}`]);
     });
   });

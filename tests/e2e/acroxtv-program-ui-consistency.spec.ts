@@ -56,7 +56,7 @@ test.describe("Acrox TV program UI consistency", () => {
     expect(cardDetails.map(({ arrowElements }) => arrowElements)).toEqual([0, 0]);
   });
 
-  test("keeps the ranking and Instagram aligned through featured playback at desktop and mobile widths", async ({ page }) => {
+  test("keeps the episode archive and Instagram aligned through featured playback at desktop and mobile widths", async ({ page }) => {
     await page.route("**/api/acroxtv-feed/alta-data-te-tire", async (route) => {
       await route.fulfill({ contentType: "application/json", body: JSON.stringify({
         programSlug: "alta-data-te-tire",
@@ -69,10 +69,10 @@ test.describe("Acrox TV program UI consistency", () => {
     for (const viewport of [{ width: 1440, height: 960 }, { width: 375, height: 812 }]) {
       await page.setViewportSize(viewport);
       await page.goto("/alta-data-te-tire");
-      const ranking = page.getByRole("region", { name: "Más visto" });
-      const rankedEpisode = ranking.getByRole("button", { name: "Reproducir YouTube fixture" });
+      const archive = page.getByRole("region", { name: "Todos los episodios" });
+      const archiveEpisode = archive.getByRole("button", { name: "Reproducir YouTube fixture" });
       const profile = page.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ });
-      await expect(rankedEpisode).toBeVisible();
+      await expect(archiveEpisode).toBeVisible();
       await expect(profile).toBeVisible();
       await expect(profile).toHaveAttribute("href", "https://www.instagram.com/altadata.tetire/");
 
@@ -82,14 +82,14 @@ test.describe("Acrox TV program UI consistency", () => {
         return { cardLeft: round(card.left), cardWidth: round(card.width), cardHeight: round(card.height) };
       });
       const before = await instagramGeometry();
-      const rankingBox = await ranking.boundingBox();
-      expect(rankingBox).not.toBeNull();
-      expect(Math.abs(rankingBox!.x - before.cardLeft)).toBeLessThanOrEqual(2);
-      expect(Math.abs(rankingBox!.width - before.cardWidth)).toBeLessThanOrEqual(2);
+      const archiveBox = await archive.boundingBox();
+      expect(archiveBox).not.toBeNull();
+      expect(Math.abs(archiveBox!.x - before.cardLeft)).toBeLessThanOrEqual(2);
+      expect(Math.abs(archiveBox!.width - before.cardWidth)).toBeLessThanOrEqual(2);
       expect(before.cardHeight).toBeGreaterThan(0);
       expect(before.cardLeft + before.cardWidth).toBeLessThanOrEqual(viewport.width + 1);
 
-      await rankedEpisode.click();
+      await archiveEpisode.click();
       const featured = page.locator(".program-latest-preview");
       const player = featured.locator("iframe[title='YouTube fixture']");
       await expect(player).toBeVisible();
@@ -103,7 +103,7 @@ test.describe("Acrox TV program UI consistency", () => {
       expect(Math.abs(playerBox!.height - mediaBox!.height)).toBeLessThanOrEqual(1);
       await page.keyboard.press("Escape");
       await expect(player).toHaveCount(0);
-      await expect(rankedEpisode).toBeFocused();
+      await expect(archiveEpisode).toBeFocused();
       expect(await instagramGeometry()).toEqual(before);
     }
   });

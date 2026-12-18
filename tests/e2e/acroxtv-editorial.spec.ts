@@ -62,7 +62,7 @@ test.describe("Acrox TV direct program routes", () => {
       await expect(page.getByAltText("Logo Acrox").first()).toBeVisible();
       await expect(page.getByRole("contentinfo")).toBeVisible();
       await expect(page.getByRole("contentinfo")).toContainText("Acrox ©");
-      await expect(page.getByRole("region", { name: "Episodios" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Todos los episodios" })).toBeVisible();
       await expect(
         page.getByRole("contentinfo").getByLabel("Navegacion del pie de pagina").getByRole("link", { name: "Inicio" })
       ).toHaveAttribute("href", "/#inicio");
@@ -144,8 +144,8 @@ test.describe("Acrox TV direct program routes", () => {
     await page.goto("/alta-data-te-tire");
 
     const main = page.getByRole("main");
-    await expect(main.getByRole("region", { name: "Episodios" })).toBeVisible();
-    await expect(main.getByRole("region", { name: "Episodios" }).getByRole("button", { name: "Reproducir Episodio de Alta Data" })).toBeVisible();
+    await expect(main.getByRole("region", { name: "Todos los episodios" })).toBeVisible();
+    await expect(main.getByRole("region", { name: "Todos los episodios" }).getByRole("button", { name: "Reproducir Episodio de Alta Data" })).toBeVisible();
     await expect(main.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ }))
       .toHaveAttribute("href", "https://www.instagram.com/altadata.tetire/");
     await expect(main.getByRole("link", { name: "Publicación de Alta Data" })).toHaveCount(0);
@@ -304,7 +304,7 @@ test.describe("Acrox TV direct program routes", () => {
     const latest = main.getByRole("region", { name: "Último episodio" });
     await expect(latest).toBeVisible();
     await expect(latest.getByRole("button", { name: "Reproducir Último episodio de Alta" })).toBeVisible();
-    for (const name of ["Más visto", "Episodios", "Instagram"]) {
+    for (const name of ["Todos los episodios", "Más vistos", "Instagram"]) {
       await expect(main.getByRole("region", { name })).toBeVisible();
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(380);

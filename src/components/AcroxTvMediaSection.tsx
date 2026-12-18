@@ -305,22 +305,22 @@ export const ProgramMediaSection = ({ programSlug, instagramProfile }: ProgramMe
 
 const ScopedProgramMedia = ({ feed, instagramProfile }: { feed: ProgramFeedResponse; instagramProfile: ReactNode }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [playback, setPlayback] = useState<"closed" | "featured" | "ranking">("closed");
+  const [playback, setPlayback] = useState<"closed" | "featured" | "archive">("closed");
   const playerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLButtonElement | null>(null);
-  const rankingRef = useRef<HTMLElement>(null);
+  const archiveRef = useRef<HTMLElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
 
   const episodes = episodeItems(feed.episodes);
   const latestEpisode = episodes[0];
-  const mostViewed = useMemo(() => [...episodes].sort((left, right) => right.viewCount - left.viewCount), [episodes]);
+  const mostViewed = useMemo(() => [...episodes].sort((left, right) => right.viewCount - left.viewCount).slice(0, 5), [episodes]);
   const isEpisodeState = feed.episodes.state === "available" || feed.episodes.state === "stale";
   const featuredEpisode = episodes.find((episode) => episode.videoId === selectedId) ?? latestEpisode;
   const isArchive = featuredEpisode?.videoId !== latestEpisode?.videoId;
   const isOpen = playback !== "closed";
-  const showClose = isOpen && (playback === "ranking" || isArchive);
+  const showClose = isOpen && (playback === "archive" || isArchive);
 
   const closePreview = useCallback(() => {
     setPlayback("closed");
@@ -330,10 +330,10 @@ const ScopedProgramMedia = ({ feed, instagramProfile }: { feed: ProgramFeedRespo
     });
   }, []);
 
-  const playRankedEpisode = (episode: EpisodeItem, origin: HTMLButtonElement) => {
+  const playArchiveEpisode = (episode: EpisodeItem, origin: HTMLButtonElement) => {
     returnFocusRef.current = origin;
     setSelectedId(episode.videoId);
-    setPlayback("ranking");
+    setPlayback("archive");
     requestAnimationFrame(() => closeRef.current?.focus());
   };
 
@@ -350,7 +350,7 @@ const ScopedProgramMedia = ({ feed, instagramProfile }: { feed: ProgramFeedRespo
     };
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
-      if (target && ![playerRef, rankingRef, actionsRef].some((ref) => ref.current?.contains(target))) closePreview();
+      if (target && ![playerRef, archiveRef, actionsRef].some((ref) => ref.current?.contains(target))) closePreview();
     };
     window.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerdown", onPointerDown, { capture: true });
@@ -397,16 +397,16 @@ const ScopedProgramMedia = ({ feed, instagramProfile }: { feed: ProgramFeedRespo
           {isArchive ? <p className={mostViewedStyles.featuredTitle} role="status">{featuredEpisode.title}</p> : null}
         </section>
         <div className="social-feeds-stack social-feeds-stack--three program-media-row__cards">
-         {isEpisodeState && mostViewed.length ? (
-           <section ref={rankingRef} className={mostViewedStyles.section} aria-label="Más visto" data-reveal="program-most-viewed">
-             <h2 className="program-media-heading">Más visto</h2>
+         {isEpisodeState && episodes.length ? (
+           <section ref={archiveRef} className={mostViewedStyles.section} aria-label="Todos los episodios" data-reveal="program-most-viewed">
+             <h2 className="program-media-heading">Todos los episodios</h2>
              <ol
                className={mostViewedStyles.list}
                role="list"
-               aria-label="Ranking por reproducciones"
-               tabIndex={mostViewed.length > 3 ? 0 : undefined}
+               aria-label="Todos los episodios"
+               tabIndex={episodes.length > 3 ? 0 : undefined}
              >
-               {mostViewed.map((episode, index) => (
+               {episodes.map((episode, index) => (
                  <li key={episode.videoId}>
                    <button
                      type="button"
@@ -414,7 +414,7 @@ const ScopedProgramMedia = ({ feed, instagramProfile }: { feed: ProgramFeedRespo
                      aria-label={`Reproducir ${episode.title}`}
                      aria-controls="program-featured-player"
                      aria-current={selectedId === episode.videoId || undefined}
-                     onClick={(event) => playRankedEpisode(episode, event.currentTarget)}
+                     onClick={(event) => playArchiveEpisode(episode, event.currentTarget)}
                    >
                      <span className={mostViewedStyles.rank} aria-hidden="true">{index + 1}</span>
                      <span className={mostViewedStyles.cover} aria-hidden="true">
@@ -431,7 +431,7 @@ const ScopedProgramMedia = ({ feed, instagramProfile }: { feed: ProgramFeedRespo
            </section>
          ) : (
            <SocialCarousel
-             title="Más visto"
+             title="Todos los episodios"
              platform="youtube"
              items={[]}
              isLoading={false}
@@ -442,13 +442,13 @@ const ScopedProgramMedia = ({ feed, instagramProfile }: { feed: ProgramFeedRespo
              fallbackCtaLabel="Ir al canal de YouTube"
              showIndicators={false}
              dataReveal="program-most-viewed"
-             ariaLabel="Más visto"
+             ariaLabel="Todos los episodios"
            />
          )}
          <SocialCarousel
-           title="Episodios"
+           title="Más vistos"
            platform="youtube"
-           items={isEpisodeState ? episodes.slice(0, 4).map(mapEpisodeToSocialItem) : []}
+           items={isEpisodeState ? mostViewed.map(mapEpisodeToSocialItem) : []}
            isLoading={false}
            emptyMessage="No hay episodios atribuidos a este programa."
            integrationErrorMessage="No pudimos cargar la programación de YouTube para este programa."
@@ -458,7 +458,7 @@ const ScopedProgramMedia = ({ feed, instagramProfile }: { feed: ProgramFeedRespo
            showIndicators={false}
            lazyImages
            dataReveal="program-episodes"
-           ariaLabel="Episodios"
+           ariaLabel="Más vistos"
          />
          {instagramProfile}
         </div>
