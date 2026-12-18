@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BRAND_OG_IMAGE_SRC } from "@/domain/site-config";
 import { env } from "@/lib/env";
+import styles from "../acrox-legal-design.module.css";
 
 export const metadata: Metadata = {
   title: {
@@ -37,49 +38,51 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <main style={{ maxWidth: 900, margin: "0 auto", padding: "80px 24px", color: "#f3f6ff" }}>
-      <h1 style={{ fontSize: 36, marginBottom: 20 }}>Términos de servicio</h1>
-      <p style={{ marginBottom: 24 }}>
-        El acceso y uso del sitio web de Acrox implica la aceptación de los siguientes términos.
-      </p>
+    <main className={styles.page}>
+      <article className={styles.document} aria-labelledby="legal-title">
+        <h1 id="legal-title">Términos de servicio</h1>
+        <p>
+          El acceso y uso del sitio web de Acrox implica la aceptación de los siguientes términos.
+        </p>
 
-      <h2 style={{ fontSize: 24, marginBottom: 12 }}>Uso del sitio</h2>
-      <p style={{ marginBottom: 24 }}>
-        El contenido publicado en este sitio tiene fines informativos sobre los servicios y
-        proyectos de Acrox. No constituye una oferta contractual vinculante.
-      </p>
+        <h2>Uso del sitio</h2>
+        <p>
+          El contenido publicado en este sitio tiene fines informativos sobre los servicios y
+          proyectos de Acrox. No constituye una oferta contractual vinculante.
+        </p>
 
-      <h2 style={{ fontSize: 24, marginBottom: 12 }}>Propuestas y contratación de servicios</h2>
-      <p style={{ marginBottom: 24 }}>
-        Las propuestas comerciales, presupuestos, plazos de entrega y condiciones específicas de
-        trabajo se definen de forma individual para cada proyecto y se formalizan por escrito entre
-        las partes.
-      </p>
+        <h2>Propuestas y contratación de servicios</h2>
+        <p>
+          Las propuestas comerciales, presupuestos, plazos de entrega y condiciones específicas de
+          trabajo se definen de forma individual para cada proyecto y se formalizan por escrito entre
+          las partes.
+        </p>
 
-      <h2 style={{ fontSize: 24, marginBottom: 12 }}>Propiedad intelectual</h2>
-      <p style={{ marginBottom: 24 }}>
-        Los contenidos del sitio, incluyendo textos, imágenes, identidad visual y proyectos
-        presentados, pertenecen a Acrox o a sus respectivos autores y se utilizan únicamente con
-        fines de presentación y referencia.
-      </p>
+        <h2>Propiedad intelectual</h2>
+        <p>
+          Los contenidos del sitio, incluyendo textos, imágenes, identidad visual y proyectos
+          presentados, pertenecen a Acrox o a sus respectivos autores y se utilizan únicamente con
+          fines de presentación y referencia.
+        </p>
 
-      <h2 style={{ fontSize: 24, marginBottom: 12 }}>Responsabilidad</h2>
-      <p style={{ marginBottom: 24 }}>
-        Acrox realiza esfuerzos razonables para mantener la información del sitio actualizada, pero
-        no garantiza que todos los contenidos estén libres de errores u omisiones.
-      </p>
+        <h2>Responsabilidad</h2>
+        <p>
+          Acrox realiza esfuerzos razonables para mantener la información del sitio actualizada, pero
+          no garantiza que todos los contenidos estén libres de errores u omisiones.
+        </p>
 
-      <h2 style={{ fontSize: 24, marginBottom: 12 }}>Modificaciones</h2>
-      <p style={{ marginBottom: 24 }}>
-        Estos términos pueden actualizarse ocasionalmente para reflejar cambios en el sitio o en
-        los servicios ofrecidos.
-      </p>
+        <h2>Modificaciones</h2>
+        <p>
+          Estos términos pueden actualizarse ocasionalmente para reflejar cambios en el sitio o en
+          los servicios ofrecidos.
+        </p>
 
-      <h2 style={{ fontSize: 24, marginBottom: 12 }}>Contacto</h2>
-      <p>
-        Para consultas relacionadas con estos términos podés escribir a{" "}
-        <a href={`mailto:${env.contactEmail}`}>{env.contactEmail}</a>.
-      </p>
+        <h2>Contacto</h2>
+        <p>
+          Para consultas relacionadas con estos términos podés escribir a{" "}
+          <a href={`mailto:${env.contactEmail}`}>{env.contactEmail}</a>.
+        </p>
+      </article>
     </main>
   );
 }
