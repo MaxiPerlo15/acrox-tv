@@ -18,7 +18,7 @@ export default function ProgramInstagramProfile({
   const [, profileName] = new URL(instagramUrl).pathname.split("/");
 
   return (
-    <section className={styles.section} aria-label="Instagram">
+    <section className={styles.section} aria-label="Instagram" data-program-instagram-profile>
       <h2 className={styles.heading}>Instagram</h2>
       <a className={styles.card} href={instagramUrl} target="_blank" rel="noopener noreferrer">
         <Image

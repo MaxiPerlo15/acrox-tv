@@ -8,6 +8,35 @@ const programs = [
 const instagramHost = /(^|\.)(instagram\.com|cdninstagram\.com|fbcdn\.net)$|^graph\.facebook\.com$/i;
 
 for (const program of programs) {
+  test(`centers only ${program.handle}'s profile card against Most Viewed`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("acrox-ga-consent", "rejected"));
+    await page.route(`**/api/acroxtv-feed/${program.slug}`, (route) => route.fulfill({ json: {
+      programSlug: program.slug,
+      episodes: {
+        state: "available", asOf: "2026-08-18T00:00:00.000Z", items: [{
+          videoId: "profile-layout", title: "Episodio de prueba", watchUrl: "https://youtube.com/watch?v=profile-layout",
+          thumbnailUrl: "/e2e-thumbnail.svg", publishedAt: "2026-08-18T00:00:00.000Z", durationSeconds: 120, viewCount: 20
+        }]
+      },
+      instagram: { state: "unavailable" }, live: { state: "unavailable" }
+    } }));
+    await page.goto(`/${program.slug}`);
+    const popular = page.getByRole("region", { name: "Más vistos", exact: true }).locator(".social-card").first();
+    const instagram = page.getByRole("region", { name: "Instagram", exact: true });
+    const heading = instagram.getByRole("heading", { name: "Instagram" });
+    const profile = instagram.getByRole("link", { name: `${program.handle} Ver perfil`, exact: true });
+    for (const width of [1440, 1024]) {
+      await page.setViewportSize({ width, height: 960 });
+      await expect.poll(async () => {
+        const [video, title, card] = await Promise.all([popular.boundingBox(), heading.boundingBox(), profile.boundingBox()]);
+        if (!video || !title || !card) return Infinity;
+        const centeredTop = video.y + (video.height - card.height) / 2;
+        const belowHeading = title.y + title.height + 14;
+        return Math.max(Math.abs(title.y - video.y), Math.abs(card.y - Math.max(centeredTop, belowHeading)));
+      }).toBeLessThanOrEqual(2);
+    }
+  });
+
   for (const device of ["desktop", "mobile"]) {
     test(`shows ${program.handle} without Instagram posts on ${device}${device === "mobile" ? " @mobile" : ""}`, async ({ page }) => {
       const scopedFeedPath = `/api/acroxtv-feed/${program.slug}`;

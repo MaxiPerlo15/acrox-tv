@@ -1,8 +1,12 @@
 .section {
   min-width: 0;
+  display: var(--program-instagram-display, block);
+  /* Equal free space above and below the card, with a minimum for the heading. */
+  grid-template-rows: minmax(min-content, 1fr) auto 1fr;
 }
 
 .heading {
+  align-self: start;
   margin: 0 0 14px;
   color: var(--text, #f3f6ff);
   font-family: var(--type-display-family, sans-serif);

@@ -210,6 +210,13 @@
 .supporting :global(.program-media-row__cards.social-feeds-stack--three) { display: contents; }
 .supporting :global(.program-media-row__cards) > * { min-width: 0; align-self: start; }
 
+@media (min-width: 901px) {
+  .supporting :global(.program-media-row__cards) > :global([data-program-instagram-profile]) {
+    --program-instagram-display: grid;
+    align-self: stretch;
+  }
+}
+
 .supporting :global(.program-latest) {
   border-radius: 17px;
   outline-color: var(--program-edge);
