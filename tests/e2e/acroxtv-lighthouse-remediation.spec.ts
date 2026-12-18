@@ -32,32 +32,61 @@ test.describe("approved home Lighthouse regressions", () => {
     await page.route("**/api/acroxtv-feed**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(feed) }));
   });
 
-  test("hero image advertises its source aspect ratio and keeps the desktop panel reserved", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto("/");
-    const hero = page.locator(".home-page .hero");
-    await hero.scrollIntoViewIfNeeded();
-    const image = hero.locator(".hero-logo");
-    await expect(image).toHaveAttribute("width", "560");
-    await expect(image).toHaveAttribute("height", "315");
-    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-    const dimensions = await hero.evaluate((element) => {
-      const panel = element.querySelector(".hero-panel")!;
-      const wrap = element.querySelector(".hero-logo-wrap")!;
-      const img = element.querySelector(".hero-logo") as HTMLImageElement;
-      const panelBox = panel.getBoundingClientRect();
-      const wrapBox = wrap.getBoundingClientRect();
-      const imageStyle = getComputedStyle(img);
-      const imageBox = img.getBoundingClientRect();
-      return { panelWidth: panelBox.width, panelHeight: panelBox.height, wrapWidth: wrapBox.width, wrapHeight: wrapBox.height, fit: imageStyle.objectFit, imageWidth: imageBox.width, imageHeight: imageBox.height, ratio: img.naturalWidth / img.naturalHeight, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight };
+  for (const width of [375, 1440]) {
+    test(`static camera advertises its source aspect ratio and keeps the hero reserved at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      const cameraPath = "/acrox-ui/home/estudio.webp";
+      let releaseImage!: () => void;
+      const imageGate = new Promise<void>((resolve) => { releaseImage = resolve; });
+      const matchesCamera = (url: URL) => url.pathname === "/_next/image" && url.searchParams.get("url") === cameraPath;
+      await page.route(matchesCamera, async (route) => {
+        await imageGate;
+        await route.continue();
+      });
+      const cameraRequest = page.waitForRequest((request) => matchesCamera(new URL(request.url())));
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      try {
+        const hero = page.locator("#inicio");
+        const image = hero.locator("img");
+        const copy = hero.getByRole("heading", { level: 1 });
+        const primary = hero.getByRole("link", { name: "Solicitar Propuesta" });
+        const secondary = hero.getByRole("link", { name: "Ver Nuestros Proyectos" });
+        await expect(hero.locator("video, iframe")).toHaveCount(0);
+        await expect(image).toHaveCount(1);
+        await expect(image).toHaveAttribute("alt", "");
+        await expect(hero.getByRole("img")).toHaveCount(0);
+        await expect(image).toHaveAttribute("sizes", "100vw");
+        await expect(image).toHaveAttribute("width", "1881");
+        await expect(image).toHaveAttribute("height", "836");
+        await expect(image).toHaveCSS("object-fit", "cover");
+        await expect(image).toHaveCSS("animation-name", "none");
+        await expect(copy).toHaveText("Producción audiovisual integral para eventos, marcas y proyectos culturales.");
+        await expect(primary).toHaveAttribute("href", "#contacto");
+        await expect(secondary).toHaveAttribute("href", "/proyectos");
+        const cameraPreload = page.locator('link[rel="preload"][as="image"][imagesrcset*="estudio.webp"]');
+        await expect(cameraPreload).toHaveAttribute("imagesizes", "100vw");
+        await cameraRequest;
+        await page.evaluate(() => document.fonts.ready);
+        const measure = () => Promise.all([hero, image, copy, primary, secondary].map((locator) => locator.boundingBox()));
+        expect(await image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(0);
+        const before = await measure();
+        const [heroBox, imageBox] = before;
+        expect(heroBox).not.toBeNull();
+        expect(imageBox).not.toBeNull();
+        expect(imageBox!.width).toBe(heroBox!.width);
+        expect(imageBox!.height).toBeGreaterThanOrEqual(width === 375 ? 290 : 610);
+        expect(imageBox!.height).toBeLessThanOrEqual(heroBox!.height);
+
+        releaseImage();
+        await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+        const { naturalWidth, naturalHeight } = await image.evaluate((img: HTMLImageElement) => ({ naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight }));
+        expect(Math.abs(naturalWidth - naturalHeight * (1881 / 836))).toBeLessThanOrEqual(2);
+        expect(await measure()).toEqual(before);
+      } finally {
+        releaseImage();
+      }
     });
-    expect(dimensions.panelWidth).toBeGreaterThan(0);
-    expect(dimensions.panelHeight).toBeGreaterThan(0);
-    expect(dimensions.wrapWidth).toBeGreaterThan(0);
-    expect(dimensions.wrapHeight).toBeGreaterThan(0);
-    expect(dimensions.imageWidth / dimensions.imageHeight).toBeCloseTo(16 / 9, 2);
-    expect(Math.abs(dimensions.ratio - 560 / 315)).toBeLessThanOrEqual(1 / dimensions.naturalHeight);
-  });
+  }
 
   test("program logos use optimized delivery and reserve contained artwork inside one linked card", async ({ page }) => {
     for (const width of [375, 890, 1440]) {
