@@ -1,10 +1,11 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { loadAcroxTvFeedClient, loadProgramFeedClient } from "@/application/acroxtv-feed.client";
 import SocialCarousel from "@/components/SocialCarousel";
-import { InstagramIcon, TvGhostIcon, YouTubeIcon } from "@/components/icons";
+import { TvGhostIcon, YouTubeIcon } from "@/components/icons";
 import type { AcroxTvFeedResponse, EpisodeItem, MediaSurface, ProgramFeedResponse } from "@/domain/acroxtv-feed";
 import type { SocialContentItem } from "@/domain/social-content";
 import { publicEnv } from "@/lib/public-env";
@@ -230,7 +231,7 @@ const AcroxTvMediaSection = () => {
 
 export default AcroxTvMediaSection;
 
-type ProgramMediaSectionProps = { programSlug: string };
+type ProgramMediaSectionProps = { programSlug: string; instagramProfile: ReactNode };
 
 const episodeItems = (surface: MediaSurface<EpisodeItem[]>) => ("items" in surface ? surface.items : []);
 
@@ -278,19 +279,7 @@ const ProgramEpisodePreview = ({ episode, isOpen, playerRef, triggerRef, onOpen 
   </div>
 );
 
-const ProgramInstagramUnavailableCard = () => (
-  <section className="platform-block instagram" aria-label="Instagram" aria-live="polite">
-    <article className="social-card program-instagram-unavailable-card">
-      <div className="social-image-wrap program-instagram-unavailable-media">
-        <span className="media-platform-badge instagram">Instagram</span>
-        <span className="program-instagram-unavailable-icon" aria-hidden="true"><InstagramIcon /></span>
-        <p>Instagram aún no está disponible para este programa.</p>
-      </div>
-    </article>
-  </section>
-);
-
-export const ProgramMediaSection = ({ programSlug }: ProgramMediaSectionProps) => {
+export const ProgramMediaSection = ({ programSlug, instagramProfile }: ProgramMediaSectionProps) => {
   const [feed, setFeed] = useState<ProgramFeedResponse | null>(null);
 
   useEffect(() => {
@@ -301,11 +290,20 @@ export const ProgramMediaSection = ({ programSlug }: ProgramMediaSectionProps) =
     return () => { cancelled = true; };
   }, [programSlug]);
 
-  if (feed?.programSlug !== programSlug) return <section id="ultimo-programa" className="program-media" aria-label="Último episodio"><p className="program-media-loading">Cargando programación...</p></section>;
-  return <ScopedProgramMedia key={programSlug} feed={feed} />;
+  if (feed?.programSlug !== programSlug) return (
+    <section className="program-media" aria-label="Programación del programa">
+      <section className="program-media-row" aria-label="Medios del programa">
+        <section id="ultimo-programa" className="program-latest-section" aria-label="Último episodio">
+          <p className="program-media-loading">Cargando programación...</p>
+        </section>
+        {instagramProfile}
+      </section>
+    </section>
+  );
+  return <ScopedProgramMedia key={programSlug} feed={feed} instagramProfile={instagramProfile} />;
 };
 
-const ScopedProgramMedia = ({ feed }: { feed: ProgramFeedResponse }) => {
+const ScopedProgramMedia = ({ feed, instagramProfile }: { feed: ProgramFeedResponse; instagramProfile: ReactNode }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [playback, setPlayback] = useState<"closed" | "featured" | "ranking">("closed");
   const playerRef = useRef<HTMLDivElement>(null);
@@ -462,7 +460,7 @@ const ScopedProgramMedia = ({ feed }: { feed: ProgramFeedResponse }) => {
            dataReveal="program-episodes"
            ariaLabel="Episodios"
          />
-         <div data-reveal="program-instagram"><ProgramInstagramUnavailableCard /></div>
+         {instagramProfile}
         </div>
       </section>
     </section>

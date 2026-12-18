@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Footer from "@/components/Footer";
 import { ProgramMediaSection } from "@/components/AcroxTvMediaSection";
+import ProgramInstagramProfile from "@/components/ProgramInstagramProfile";
 import SponsorRibbon from "@/components/SponsorRibbon";
 import Navbar from "@/components/Navbar";
 import ScrollReveal from "@/components/ScrollReveal";
@@ -74,7 +75,17 @@ export default function ProgramPage({ program }: ProgramPageProps) {
           </div>
         </section>
         <div className={styles.supporting}>
-          <ProgramMediaSection programSlug={program.slug} />
+          <ProgramMediaSection
+            programSlug={program.slug}
+            instagramProfile={(
+              <ProgramInstagramProfile
+                instagramUrl={program.instagramUrl}
+                artworkSrc={program.heroArtworkSrc}
+                artworkWidth={program.heroArtworkWidth}
+                artworkHeight={program.heroArtworkHeight}
+              />
+            )}
+          />
           <SponsorRibbon sponsors={program.sponsors} reveal />
         </div>
       </main>

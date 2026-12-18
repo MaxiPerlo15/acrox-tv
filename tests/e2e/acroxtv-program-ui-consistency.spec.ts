@@ -71,22 +71,23 @@ test.describe("Acrox TV program UI consistency", () => {
       await page.goto("/alta-data-te-tire");
       const ranking = page.getByRole("region", { name: "Más visto" });
       const rankedEpisode = ranking.getByRole("button", { name: "Reproducir YouTube fixture" });
-      const instagram = page.locator(".program-media-row__cards .platform-block.instagram");
+      const profile = page.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ });
       await expect(rankedEpisode).toBeVisible();
-      await expect(instagram.locator(".social-card")).toBeVisible();
+      await expect(profile).toBeVisible();
+      await expect(profile).toHaveAttribute("href", "https://www.instagram.com/altadata.tetire/");
 
-      const instagramGeometry = () => instagram.evaluate((element) => {
-        const card = element.querySelector(".social-card")!.getBoundingClientRect();
-        const media = element.querySelector(".social-image-wrap")!.getBoundingClientRect();
+      const instagramGeometry = () => profile.evaluate((element) => {
+        const card = element.getBoundingClientRect();
         const round = (value: number) => Math.round(value * 10) / 10;
-        return { cardLeft: round(card.left), cardWidth: round(card.width), cardHeight: round(card.height), mediaHeight: round(media.height), mediaWidth: round(media.width) };
+        return { cardLeft: round(card.left), cardWidth: round(card.width), cardHeight: round(card.height) };
       });
       const before = await instagramGeometry();
       const rankingBox = await ranking.boundingBox();
       expect(rankingBox).not.toBeNull();
       expect(Math.abs(rankingBox!.x - before.cardLeft)).toBeLessThanOrEqual(2);
       expect(Math.abs(rankingBox!.width - before.cardWidth)).toBeLessThanOrEqual(2);
-      expect(before.mediaWidth / before.mediaHeight).toBeCloseTo(16 / 9, 1);
+      expect(before.cardHeight).toBeGreaterThan(0);
+      expect(before.cardLeft + before.cardWidth).toBeLessThanOrEqual(viewport.width + 1);
 
       await rankedEpisode.click();
       const featured = page.locator(".program-latest-preview");

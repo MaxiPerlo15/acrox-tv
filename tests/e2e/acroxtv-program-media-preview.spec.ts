@@ -147,8 +147,8 @@ test.describe("program media previews", () => {
     const instagram = page.getByRole("region", { name: "Instagram" });
 
     await expect(main.getByText("Episodio de Más que Nutrición")).toHaveCount(0);
-    await expect(instagram.getByText("Instagram aún no está disponible para este programa.")).toBeVisible();
-    await expect(instagram.locator("img")).toHaveCount(0);
+    await expect(instagram.getByRole("link", { name: /Ver perfil/ })).toHaveAttribute("href", "https://www.instagram.com/altadata.tetire/");
+    await expect(instagram.getByRole("link")).toHaveCount(1);
     await expect(instagram.getByRole("button")).toHaveCount(0);
     await expect(page.getByRole("contentinfo")).toBeVisible();
     const sponsors = page.getByRole("region", { name: "Nos acompañan" });
@@ -194,7 +194,8 @@ test.describe("program media previews", () => {
     await expect(media).toBeVisible();
     await expect(lead.getByRole("button", { name: /Reproducir Alta episodio más reciente/i })).toBeVisible();
     await expect(cards).toHaveCount(3);
-    await settleRevealedCards(cards);
+    await settleRevealedCards(media.getByRole("region", { name: /^(Más visto|Episodios)$/ }));
+    await expect(media.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ })).toBeVisible();
 
     const [leadBox, outerFrame, previewBox, mostViewed, episodes, instagram, mediaBox] = await Promise.all([
       lead.boundingBox(),
@@ -231,7 +232,8 @@ test.describe("program media previews", () => {
 
     await expect(lead).toBeVisible();
     await expect(cards).toHaveCount(3);
-    await settleRevealedCards(cards);
+    await settleRevealedCards(media.getByRole("region", { name: /^(Más visto|Episodios)$/ }));
+    await expect(media.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ })).toBeVisible();
 
     const [leadBox, previewBox, firstCard, secondCard, thirdCard] = await Promise.all([
       lead.boundingBox(),

@@ -4,12 +4,14 @@ const programs = [
   {
     path: "/alta-data-te-tire",
     name: "Alta Data ¡Te Tire!",
+    instagramUrl: "https://www.instagram.com/altadata.tetire/",
     siblingSlug: "mas-que-nutricion",
     siblingEpisode: "Episodio de Más que Nutrición"
   },
   {
     path: "/mas-que-nutricion",
     name: "Más que Nutrición",
+    instagramUrl: "https://www.instagram.com/masquenutricion.lv/",
     siblingSlug: "alta-data-te-tire",
     siblingEpisode: "Episodio de Alta Data"
   }
@@ -50,7 +52,8 @@ test.describe("WP-2 program media isolation", () => {
       await expect(page.getByRole("heading", { level: 1, name: program.name })).toBeVisible();
       await expect(main.getByText(program.siblingEpisode)).toHaveCount(0);
       await expect(main.getByText("La programación de YouTube aún no está disponible para este programa.")).toBeVisible();
-      await expect(main.getByText("Instagram aún no está disponible para este programa.")).toBeVisible();
+      await expect(main.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ }))
+        .toHaveAttribute("href", program.instagramUrl);
     });
   }
 });

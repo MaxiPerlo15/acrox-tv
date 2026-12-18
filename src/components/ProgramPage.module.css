@@ -234,14 +234,6 @@
 .supporting :global(.program-media-row__cards .social-image-wrap) { flex: none; }
 .supporting :global(.program-media-row__cards .social-card:hover) { transform: none; }
 
-.supporting :global(.program-instagram-unavailable-media) {
-  min-height: 0;
-  padding: clamp(10px, 2vw, 24px);
-  background: radial-gradient(ellipse at 85% 70%, #bb37806b, transparent 62%), linear-gradient(135deg, #20143b, var(--program-card));
-}
-
-.supporting :global(.program-instagram-unavailable-icon) { color: var(--program-accent); }
-
 .supporting :global(.sponsor-ribbon) {
   padding-top: clamp(24px, 4vw, 52px);
   border-color: var(--program-edge);

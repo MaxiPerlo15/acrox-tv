@@ -108,7 +108,7 @@ test.describe("Acrox TV direct program routes", () => {
     expect(scopedRequestPaths).toEqual(PROGRAMS.map((program) => `/api/acroxtv-feed/${program.slug}`));
   });
 
-  test("keeps Instagram unavailable without sibling media", async ({ page }) => {
+  test("keeps the program Instagram profile without sibling media", async ({ page }) => {
     const siblingThumbnail = "https://i.ytimg.com/vi/sibling-nutrition/hqdefault.jpg";
     await page.route("**/api/acroxtv-feed/*", async (route) => {
       const isAlta = route.request().url().endsWith("/alta-data-te-tire");
@@ -146,7 +146,8 @@ test.describe("Acrox TV direct program routes", () => {
     const main = page.getByRole("main");
     await expect(main.getByRole("region", { name: "Episodios" })).toBeVisible();
     await expect(main.getByRole("region", { name: "Episodios" }).getByRole("button", { name: "Reproducir Episodio de Alta Data" })).toBeVisible();
-    await expect(main.getByText("Instagram aún no está disponible para este programa.")).toBeVisible();
+    await expect(main.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ }))
+      .toHaveAttribute("href", "https://www.instagram.com/altadata.tetire/");
     await expect(main.getByRole("link", { name: "Publicación de Alta Data" })).toHaveCount(0);
     await expect(main.locator('img[src*="dQw4w9WgXcQ"]')).toHaveCount(3);
     await expect(main.locator('img[src*="sibling-nutrition"]')).toHaveCount(0);
@@ -174,7 +175,8 @@ test.describe("Acrox TV direct program routes", () => {
     await page.goto("/alta-data-te-tire");
     const main = page.getByRole("main");
     await expect(main.getByRole("region", { name: "Último episodio" }).getByRole("button", { name: "Reproducir Episodio real de Alta" })).toBeVisible();
-    await expect(main.getByText("Instagram aún no está disponible para este programa.")).toBeVisible();
+    await expect(main.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ }))
+      .toHaveAttribute("href", "https://www.instagram.com/altadata.tetire/");
     await expect(main.getByRole("heading", { level: 2, name: "En vivo" })).toHaveCount(0);
   });
 
@@ -205,7 +207,8 @@ test.describe("Acrox TV direct program routes", () => {
     await expect(main.getByText("Este contenido puede no estar actualizado.")).toHaveCount(0);
     await expect(main.getByLabel("Último episodio")).toContainText("No hay episodios atribuidos a este programa.");
     await expect(main.getByText("No hay episodios atribuidos a este programa.")).toHaveCount(3);
-    await expect(main.getByText("Instagram aún no está disponible para este programa.")).toBeVisible();
+    await expect(main.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ }))
+      .toHaveAttribute("href", "https://www.instagram.com/altadata.tetire/");
     await expect(main.getByRole("link", { name: "Publicación de Instagram en caché" })).toHaveCount(0);
   });
 
@@ -235,7 +238,7 @@ test.describe("Acrox TV direct program routes", () => {
   });
 
   for (const state of ["available", "stale"] as const) {
-    test(`keeps a ${state} empty Instagram feed honest`, async ({ page }) => {
+    test(`shows the profile without rendering posts for a ${state} empty Instagram feed`, async ({ page }) => {
       await page.route("**/api/acroxtv-feed/alta-data-te-tire", async (route) => {
         await route.fulfill({
           contentType: "application/json",
@@ -248,13 +251,13 @@ test.describe("Acrox TV direct program routes", () => {
       await page.goto("/alta-data-te-tire");
 
       const instagram = page.getByRole("region", { name: "Instagram" });
-      await expect(instagram.getByText("Instagram aún no está disponible para este programa.")).toBeVisible();
+      await expect(instagram.getByRole("link", { name: /Ver perfil/ })).toHaveAttribute("href", "https://www.instagram.com/altadata.tetire/");
       await expect(instagram.getByText("Este contenido puede no estar actualizado.")).toHaveCount(0);
-      await expect(instagram.getByRole("link")).toHaveCount(0);
+      await expect(instagram.getByRole("link")).toHaveCount(1);
     });
   }
 
-  test("renders an Instagram error distinctly from the primary episode error", async ({ page }) => {
+  test("keeps the Instagram profile independent of provider errors", async ({ page }) => {
     await page.route("**/api/acroxtv-feed/alta-data-te-tire", async (route) => {
       await route.fulfill({
         contentType: "application/json",
@@ -272,7 +275,8 @@ test.describe("Acrox TV direct program routes", () => {
     const main = page.getByRole("main");
     const primaryMedia = main.getByLabel("Programación del programa").getByRole("alert").first();
     await expect(primaryMedia).toHaveText("No pudimos cargar la programación de YouTube para este programa.");
-    await expect(main.getByText("Instagram aún no está disponible para este programa.")).toBeVisible();
+    await expect(main.getByRole("region", { name: "Instagram", exact: true }).getByRole("link", { name: /Ver perfil/ }))
+      .toHaveAttribute("href", "https://www.instagram.com/altadata.tetire/");
     await expect(main).not.toContainText("La programación de YouTube aún no está disponible para este programa.");
     await expect(main.getByRole("heading", { level: 2, name: "En vivo" })).toHaveCount(0);
   });
