@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import {
   HOME_PROJECT_HIGHLIGHTS,
   PROJECT_CATEGORY_META
@@ -6,7 +7,7 @@ import {
 
 const HomeProjectsTeaser = () => {
   return (
-    <section id="proyectos" className="section home-projects-teaser" data-reveal>
+    <section id="proyectos" className="section home-projects-teaser">
       <header className="home-projects-teaser-head">
         <p className="content-kicker-line">
           <span aria-hidden="true" />
@@ -22,7 +23,7 @@ const HomeProjectsTeaser = () => {
       </header>
 
       <div className="home-projects-teaser-grid">
-        {HOME_PROJECT_HIGHLIGHTS.map(({ category, item }, index) => {
+        {HOME_PROJECT_HIGHLIGHTS.map(({ category, item }) => {
           const categoryMeta = PROJECT_CATEGORY_META[category];
           const isExternal = item.href.startsWith("http");
 
@@ -30,22 +31,19 @@ const HomeProjectsTeaser = () => {
             <article
               key={`home-highlight-${item.id}`}
               className={`home-projects-teaser-card home-projects-teaser-card--${category}`}
-              data-reveal
-              style={{ transitionDelay: `${Math.min(index, 5) * 55}ms` }}
             >
               <a
                 href={item.href}
                 className="home-projects-teaser-link"
                 target={isExternal ? "_blank" : undefined}
                 rel={isExternal ? "noopener noreferrer" : undefined}
-                aria-label={`Abrir proyecto destacado: ${item.title}`}
               >
                 <div className="home-projects-teaser-media">
                   <Image
                     src={item.thumbnailUrl}
                     alt={item.alt}
                     fill
-                    sizes="(max-width: 900px) 100vw, (max-width: 1280px) 50vw, 20vw"
+                    sizes="(max-width: 610px) 90vw, (max-width: 900px) 45vw, (max-width: 1279px) 22vw, 18vw"
                     loading="lazy"
                   />
                 </div>
@@ -61,12 +59,9 @@ const HomeProjectsTeaser = () => {
           );
         })}
 
-        <a
+        <Link
           href="/proyectos"
           className="home-projects-teaser-card home-projects-teaser-card--cta"
-          data-reveal
-          style={{ transitionDelay: `${Math.min(HOME_PROJECT_HIGHLIGHTS.length, 5) * 55}ms` }}
-          aria-label="Ver todos los proyectos"
         >
           <span className="home-projects-teaser-plus" aria-hidden="true">
             +
@@ -77,7 +72,7 @@ const HomeProjectsTeaser = () => {
             <span>Explorar proyectos</span>
             <span aria-hidden="true">→</span>
           </span>
-        </a>
+        </Link>
       </div>
     </section>
   );

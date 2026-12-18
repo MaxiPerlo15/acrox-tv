@@ -1,20 +1,25 @@
 import Image from "next/image";
 
-type AboutSectionProps = {
-  aboutImageSrc: string;
-};
-
-const AboutSection = ({ aboutImageSrc }: AboutSectionProps) => {
+const AboutSection = () => {
   return (
-    <section id="quienes-somos" className="section" data-reveal>
+    <section id="quienes-somos" className="section">
       <div className="about-grid">
+        <div className="about-media">
+          <Image
+            src="/acrox-ui/home/director.webp"
+            alt="Guillermo Chabrando, director de Acrox"
+            fill
+            sizes="(max-width: 700px) 90vw, (max-width: 1100px) 40vw, 500px"
+            className="about-image"
+          />
+        </div>
         <div className="about-copy">
           <p className="about-kicker-line">
             <span aria-hidden="true" />
             <span>QUIÉNES SOMOS</span>
           </p>
           <h2>
-            <span className="about-title-main">Quiénes</span>
+            <span className="about-title-main">Quiénes</span>{" "}
             <span className="about-title-accent">Somos</span>
           </h2>
           <p>
@@ -36,16 +41,6 @@ const AboutSection = ({ aboutImageSrc }: AboutSectionProps) => {
               cercana a la realidad de cada cliente.
             </p>
           </div>
-        </div>
-        <div className="about-media">
-          <Image
-            src={aboutImageSrc}
-            alt="Guillermo Chabrando, director de Acrox"
-            width={1024}
-            height={1024}
-            sizes="(max-width: 900px) 100vw, (max-width: 1280px) 52vw, 620px"
-            className="about-image"
-          />
         </div>
       </div>
     </section>

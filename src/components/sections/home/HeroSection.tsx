@@ -1,69 +1,42 @@
 import Image from "next/image";
-import type { HomeMetric } from "@/domain/home-content";
+import Link from "next/link";
+import styles from "./HeroSection.module.css";
 
-type HeroSectionProps = {
-  brandLogoSrc: string;
-  metrics: HomeMetric[];
-};
-
-const HeroSection = ({ brandLogoSrc, metrics }: HeroSectionProps) => {
+export default function HeroSection() {
   return (
-    <section id="inicio" className="hero" data-reveal>
-      <div className="hero-copy">
-        <p className="tag">
-          <span className="tag-live-dot" aria-hidden="true" />
-          <span>PRODUCTORA AUDIOVISUAL</span>
-        </p>
+    <section id="inicio" className={`hero ${styles.hero}`}>
+      <div className={styles.backdrop} aria-hidden="true">
+        <Image
+          src="/acrox-ui/home/estudio.webp"
+          alt=""
+          width={1881}
+          height={836}
+          priority
+          sizes="100vw"
+        />
+      </div>
+      <div className={styles.copy}>
+        <p className={styles.eyebrow}>PRODUCTORA AUDIOVISUAL</p>
         <h1>
-          <span className="hero-title-line">Producción</span>
-          <span className="hero-title-line">audiovisual integral</span>
-          <span className="hero-title-line">
-            para <span className="hero-title-accent">eventos, marcas</span>
+          <span className={styles.titleLine}>Producción</span>{" "}
+          <span className={`${styles.titleLine} hero-title-accent`}>audiovisual</span>{" "}
+          <span className={styles.titleDetail}>
+            integral para <span className="hero-title-accent">eventos, marcas</span> y proyectos culturales.
           </span>
-          <span className="hero-title-line">y proyectos</span>
-          <span className="hero-title-line">culturales.</span>
         </h1>
-        <p className="hero-subcopy">
-          <span className="hero-subcopy-line">
-            Producción audiovisual para eventos, streaming y contenidos que
-          </span>
-          <span className="hero-subcopy-line">
-            conectan con tu audiencia. De Las Varillas a toda la región.
-          </span>
+        <p className={styles.lead}>
+          Producción audiovisual para eventos, streaming y contenidos que conectan con tu audiencia. De Las Varillas a toda la región.
         </p>
-        <div className="hero-actions">
-          <a href="#contacto" className="btn primary">
+        <div className={`hero-actions ${styles.actions}`}>
+          <a href="#contacto" className={styles.primary}>
             Solicitar Propuesta
           </a>
-          <a href="/proyectos" className="btn ghost hero-projects-cta">
+          <Link href="/proyectos" className={styles.outline}>
             <span>Ver Nuestros Proyectos</span>
             <span aria-hidden="true">→</span>
-          </a>
+          </Link>
         </div>
-      </div>
-      <div className="hero-panel" aria-hidden="true">
-        <div className="hero-logo-wrap">
-          <Image
-            src={brandLogoSrc}
-            alt="Logo Acrox"
-            width={280}
-            height={280}
-            sizes="(max-width: 900px) 68vw, 250px"
-            className="hero-logo"
-            priority
-          />
-        </div>
-      </div>
-      <div className="hero-metrics projects-stats" aria-label="Métricas de trayectoria de Acrox">
-        {metrics.map((metric) => (
-          <article key={metric.value}>
-            <strong>{metric.value}</strong>
-            {metric.label ? <span>{metric.label}</span> : null}
-          </article>
-        ))}
       </div>
     </section>
   );
-};
-
-export default HeroSection;
+}

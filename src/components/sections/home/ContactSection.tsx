@@ -17,19 +17,18 @@ const ContactSection = ({
   youtubeUrl
 }: ContactSectionProps) => {
   return (
-    <section id="contacto" className="section contact" data-reveal>
+    <section id="contacto" className="section contact">
       <div>
         <p className="contact-kicker-line">
           <span aria-hidden="true" />
           <span>CONTACTO</span>
         </p>
         <h2 className="contact-heading">
-          <span>Hablemos de</span>
+          <span>Hablemos de</span>{" "}
           <span className="contact-heading-accent">tu proyecto</span>
         </h2>
         <p className="contact-copy">
-          <span>Contanos qué necesitás y te respondemos por</span>
-          <span>WhatsApp con una propuesta adaptada a tu proyecto</span>
+          Contanos qué necesitás y te respondemos por WhatsApp con una propuesta adaptada a tu proyecto
         </p>
         <div className="contact-social-block">
           <h3 className="contact-subtitle">Nuestras Redes</h3>

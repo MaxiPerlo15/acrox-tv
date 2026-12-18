@@ -13,7 +13,7 @@ const getServiceAccentClass = (projectHref: string) => {
 
 const ServicesSection = ({ services }: ServicesSectionProps) => {
   return (
-    <section id="servicios" className="section services-section" data-reveal>
+    <section id="servicios" className="section services-section">
       <div className="services-header">
         <p className="services-badge">LO QUE HACEMOS</p>
         <h2 className="services-heading">
@@ -21,18 +21,14 @@ const ServicesSection = ({ services }: ServicesSectionProps) => {
           <span className="services-heading-accent">Profesionales</span>
         </h2>
         <p className="services-subheading">
-          Combinamos técnica, creatividad y compromiso en cada producción
-          <br />
-          para que tu mensaje llegue con impacto.
+          Combinamos técnica, creatividad y compromiso en cada producción para que tu mensaje llegue con impacto.
         </p>
       </div>
       <div className="services-grid">
-        {services.map((service, index) => (
+        {services.map((service) => (
           <article
             key={service.title}
             className={`service-card ${getServiceAccentClass(service.projectHref)}`}
-            data-reveal
-            style={{ transitionDelay: `${index * 70}ms` }}
           >
             <div className="service-icon-wrap">
               <service.icon />

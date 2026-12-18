@@ -1,0 +1,357 @@
+/* The route keeps its existing catalog hooks; the reference treatment only applies inside main. */
+.portfolio {
+  --portfolio-ink: #f7f8ff;
+  --portfolio-muted: #b8bacb;
+  --portfolio-edge: #ffffff24;
+  --portfolio-focus: #c6b8ff;
+  --portfolio-gradient: linear-gradient(103deg, #6a8bff, #987dff 63%, #c18dff);
+  padding-block: clamp(24px, 3.6vw, 52px) clamp(32px, 5vw, 64px);
+  background: radial-gradient(ellipse at center, #07080e 46%, transparent 78%);
+}
+
+.portfolio > :global(.sections-wrapper) {
+  padding-inline: clamp(0px, calc(4vw - 16px), 34px);
+}
+
+.portfolio :global(.projects-hero) {
+  padding: 0;
+  margin: 0;
+}
+
+.portfolio :global(.projects-hero)::before {
+  content: none;
+}
+
+.portfolio :global(.projects-hero .content-kicker-line) {
+  margin: 0;
+  color: #a997ff;
+  font-weight: 700;
+}
+
+.portfolio :global(.content-kicker-line > span:first-child) {
+  width: 22px;
+  height: 22px;
+  background: none;
+  box-shadow: none;
+}
+
+.portfolio :global(.projects-hero-main) {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: clamp(22px, 4vw, 56px);
+  align-items: center;
+  margin-top: 16px;
+}
+
+.portfolio :global(.projects-hero .projects-title) {
+  margin: 0;
+  color: var(--portfolio-ink);
+  font-size: clamp(2.4rem, 4.8vw, 4.8rem);
+  letter-spacing: -.064em;
+  line-height: 1;
+}
+
+.portfolio :global(.projects-title-line) {
+  white-space: normal;
+}
+
+.portfolio :global(.projects-title-accent) {
+  background-image: var(--portfolio-gradient);
+}
+
+.portfolio :global(.projects-hero .projects-subcopy) {
+  margin: 0;
+  max-width: 37ch;
+  color: var(--portfolio-muted);
+  font-size: clamp(1rem, 1.35vw, 1.25rem);
+  line-height: 1.55;
+}
+
+.portfolio :global(.projects-stats) {
+  max-width: none;
+  margin-block: clamp(24px, 3vw, 36px) 0;
+  padding-block: clamp(18px, 2.3vw, 26px);
+  border-block: 1px solid var(--portfolio-edge);
+  gap: clamp(8px, 2vw, 24px);
+}
+
+.portfolio :global(.projects-stats article) {
+  padding: 0;
+  align-content: start;
+}
+
+.portfolio :global(.projects-stats strong) {
+  font-size: clamp(1.65rem, 3vw, 3rem);
+  letter-spacing: -.055em;
+}
+
+.portfolio :global(.projects-stats span) {
+  color: var(--portfolio-muted);
+  font-size: clamp(.83rem, 1.25vw, 1rem);
+  line-height: 1.35;
+}
+
+.portfolio :global(.projects-filters),
+.portfolio :global(.projects-filters-mobile) {
+  margin-block: clamp(18px, 2.5vw, 30px) 0;
+  gap: 8px;
+}
+
+.portfolio :global(.projects-filter-pill) {
+  min-height: 44px;
+  padding-inline: 16px;
+  border-color: var(--portfolio-edge);
+  background: #10111a;
+  color: #c5c8db;
+  font-size: .94rem;
+  line-height: 1.25;
+}
+
+.portfolio :global(.projects-filter-pill:hover),
+.portfolio :global(.projects-filter-pill[aria-pressed="true"]),
+.portfolio :global(.projects-filter-sheet-item[aria-pressed="true"]) {
+  border-color: #a497ff;
+  background: #282044;
+  color: var(--portfolio-ink);
+  box-shadow: none;
+  transform: none;
+}
+
+.portfolio :global(.projects-filter-mobile-trigger) {
+  min-height: 48px;
+  border-color: var(--portfolio-edge);
+  background: #131522;
+  color: var(--portfolio-ink);
+}
+
+.portfolio :global(.projects-filter-mobile-icon) {
+  color: #bfafff;
+  background: none;
+  box-shadow: none;
+}
+
+.portfolio :global(.projects-filter-sheet-backdrop) {
+  background: #04060bbb;
+}
+
+.portfolio :global(.projects-filter-sheet-panel) {
+  max-height: 100dvh;
+  overflow-y: auto;
+  border-color: var(--portfolio-edge);
+  background: #11121d;
+  padding: 20px 20px max(24px, env(safe-area-inset-bottom));
+}
+
+.portfolio :global(.projects-filter-sheet-item),
+.portfolio :global(.projects-filter-sheet-head button) {
+  min-height: 46px;
+  color: var(--portfolio-muted);
+  font-size: .94rem;
+  cursor: pointer;
+}
+
+.portfolio :global(.project-section) {
+  min-width: 0;
+  margin-block: clamp(30px, 3.5vw, 48px) clamp(44px, 5vw, 64px);
+  scroll-margin-top: 104px;
+}
+
+.portfolio :global(.project-section-head) {
+  padding-left: 16px;
+  margin-bottom: 16px;
+}
+
+.portfolio :global(.project-section-head)::before {
+  top: 4px;
+  bottom: 4px;
+  height: auto;
+  width: 3px;
+  background: var(--category-accent);
+  box-shadow: none;
+}
+
+.portfolio :global(.project-section-head h2) {
+  color: var(--portfolio-ink);
+  font-size: clamp(1.43rem, 2.35vw, 2.1rem);
+  letter-spacing: -.04em;
+  line-height: 1.14;
+}
+
+.portfolio :global(.project-section-head p) {
+  color: var(--portfolio-muted);
+  font-size: clamp(.94rem, 1.25vw, 1rem);
+  line-height: 1.45;
+}
+
+.portfolio :global(.project-grid) {
+  --project-gap: 16px;
+  --project-card-width: calc((100% - 2 * var(--project-gap) - 20px) / 3);
+  gap: var(--project-gap);
+}
+
+.portfolio :global(.project-card) {
+  min-width: 0;
+  border-color: var(--portfolio-edge);
+  background: linear-gradient(140deg, #131522, #0d0f19);
+  box-shadow: none;
+}
+
+.portfolio :global(.project-card:is(:hover, :focus-within)) {
+  transform: none;
+  border-color: var(--category-accent);
+}
+
+.portfolio :global(.project-media-wrap) {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(115deg, rgba(var(--category-accent-rgb), .27), #11152a);
+}
+
+.portfolio :global(.project-card-content) {
+  padding: clamp(14px, 1.6vw, 20px);
+  gap: 12px;
+}
+
+.portfolio :global(.project-card-content h3) {
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.portfolio :global(.project-pill),
+.portfolio :global(.project-year) {
+  background: #080b19e8;
+  font-size: .8rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.portfolio :global(.project-pill) { color: var(--category-accent); }
+.portfolio :global(.project-year) { color: var(--portfolio-ink); }
+
+.portfolio :global(.project-tag) {
+  background: #ffffff08;
+  border-color: var(--portfolio-edge);
+  color: #cbcee1;
+  font-size: .78rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.portfolio :global(.project-card-cta) {
+  color: #e1e3ee;
+  font-size: .88rem;
+}
+
+.portfolio :global(.project-contact-card) {
+  gap: 12px;
+  align-content: center;
+  border: 1px dashed #8878cd88;
+  background: radial-gradient(ellipse at 50% 0%, #35307177, transparent 75%), #10101d;
+}
+
+/* Keep the unfiltered contact link outside the rail, as in the existing catalog. */
+.portfolio :global(.project-section > .project-contact-card) {
+  width: 100%;
+  min-height: 0;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr) auto;
+  justify-items: start;
+  text-align: left;
+  padding: 16px clamp(16px, 3vw, 32px);
+}
+
+.portfolio :global(.project-contact-icon) {
+  width: 44px;
+  height: 44px;
+  color: #bfafff;
+  font-size: 1.4rem;
+}
+
+.portfolio :global(.project-contact-card h3) { font-size: 1.2rem; }
+.portfolio :global(.project-contact-card p) { color: var(--portfolio-muted); font-size: .94rem; }
+
+.portfolio :global(.project-contact-button) {
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  color: #d7ccff;
+  font-size: .9rem;
+}
+
+.portfolio :global(.projects-cta) {
+  padding: 0;
+  border-color: #8070cd66;
+  background: radial-gradient(ellipse at 90% 0%, #3a2e7366, transparent 74%), #111320;
+  box-shadow: none;
+  transform: none;
+}
+
+.portfolio :global(.projects-cta h2) {
+  margin: 0;
+  font-size: clamp(1.65rem, 3vw, 2.6rem);
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+
+.portfolio :global(.projects-cta p) {
+  color: var(--portfolio-muted);
+  font-size: 1rem;
+}
+
+.portfolio :global(.projects-cta-button.btn.primary) {
+  min-width: 0;
+  min-height: 48px;
+  max-width: 100%;
+  border-radius: 999px;
+  text-align: center;
+  background: linear-gradient(105deg, #345fff, #6f42ef 87%);
+}
+
+.portfolio :global(:is(button, a, [role="link"]):focus-visible) {
+  outline: 3px solid var(--portfolio-focus);
+  outline-offset: 2px;
+}
+
+.portfolio :global(:is(.project-card-link, .projects-filter-sheet-backdrop):focus-visible) {
+  outline-offset: -3px;
+}
+
+@media (max-width: 1279px) {
+  .portfolio :global(.project-grid) {
+    --project-card-width: calc((100% - var(--project-gap) - 20px) / 2);
+  }
+
+  .portfolio :global(.project-grid--grouped) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .portfolio :global(.projects-hero-main) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .portfolio :global(.projects-hero .projects-title) {
+    font-size: clamp(2.1rem, 7vw, 3.3rem);
+  }
+
+  .portfolio :global(.project-grid) {
+    --project-card-width: 86%;
+    --project-gap: 12px;
+  }
+
+  .portfolio :global(.project-grid--grouped) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .portfolio :global(.project-section > .project-contact-card) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .portfolio :global(.projects-cta-inner) { padding: 24px 18px; }
+}

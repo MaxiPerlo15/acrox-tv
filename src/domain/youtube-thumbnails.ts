@@ -1,4 +1,4 @@
-export type YouTubeThumbnailSet = {
+export type YouTubeThumbnails = {
   maxres?: { url?: string };
   standard?: { url?: string };
   high?: { url?: string };
@@ -6,7 +6,7 @@ export type YouTubeThumbnailSet = {
   default?: { url?: string };
 };
 
-export const selectYouTubeThumbnail = (thumbnails?: YouTubeThumbnailSet): string => {
+export const selectYouTubeThumbnail = (thumbnails?: YouTubeThumbnails | null): string => {
   for (const quality of ["maxres", "standard", "high", "medium", "default"] as const) {
     const url = thumbnails?.[quality]?.url;
     if (url) return url;

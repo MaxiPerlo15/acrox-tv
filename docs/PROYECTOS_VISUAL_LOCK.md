@@ -1,8 +1,9 @@
 # /proyectos Visual Lock (No-Regression Contract)
 
 Estado: ACTIVO  
-Fecha: 2026-03-07  
-Objetivo: congelar layout/UI de `/proyectos` para evitar regresiones mientras se itera `/`.
+Baseline visual: importación de `Acrox-TV-UI.zip` sobre `develop`.
+
+Objetivo: conservar el diseño aprobado de `/proyectos` y sus interacciones mientras se itera `/`.
 
 ## Alcance congelado
 - Ruta: `/proyectos`
@@ -16,7 +17,7 @@ Objetivo: congelar layout/UI de `/proyectos` para evitar regresiones mientras se
   - Footer variante mobile de proyectos (`.projects-page .footer*`)
 
 ## Regla de oro
-No tocar markup ni clases de `/proyectos` salvo bugfix puntual.
+Fuera de un rediseño explícitamente autorizado, no tocar markup ni clases de `/proyectos` salvo bugfix puntual. Este rediseño aplica su presentación a través de `src/app/proyectos/Proyectos.module.css`; las clases críticas y el comportamiento del catálogo se mantienen.
 
 ## Permitido
 - Ajustes de contenido (titulares, links, años, tags, assets).
@@ -24,7 +25,7 @@ No tocar markup ni clases de `/proyectos` salvo bugfix puntual.
 - Mejoras de accesibilidad sin alterar layout visual.
 
 ## Prohibido
-- Cambiar estructura DOM de `ProjectsCatalog` o `src/app/proyectos/page.tsx`.
+- Cambiar la estructura funcional de `ProjectsCatalog` o `src/app/proyectos/page.tsx` sin una decisión explícita sobre la ruta. Los adornos visuales deben ser no interactivos y estar ocultos a tecnologías asistivas.
 - Renombrar clases `projects-*` / `project-*`.
 - Mover reglas de proyectos a selectores globales sin scope.
 - Cambiar anchos, alturas base o sistema de grid de cards sin revisión visual completa.

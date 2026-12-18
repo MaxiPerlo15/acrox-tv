@@ -124,6 +124,7 @@ Los datos públicos de contacto y redes deben configurarse antes de compilar par
 ## Verificación
 
 ```bash
+npm run test:contracts
 npm run lint
 npm run build
 npx playwright install
@@ -134,6 +135,7 @@ npm run test:e2e
 | --- | --- |
 | `npm run dev` | Desarrollo local. |
 | `npm run build` / `npm run start` | Compilar y servir la versión de producción local. |
+| `npm run test:contracts` | Contratos y pruebas del adaptador de medios. |
 | `npm run test:e2e` | Pruebas de navegador con Playwright. |
 | `npm run perf:audit:local` | Auditoría local de rendimiento. |
 
@@ -148,5 +150,28 @@ La interfaz prioriza un vivo disponible, luego el último episodio y, si no hay 
 Las consultas se deduplican y la caché del servidor conserva contenido en memoria del proceso. No es almacenamiento compartido ni persistencia entre reinicios.
 
 Para profundizar, consultar `src/app/api/acroxtv-feed/route.ts`, los clientes de `src/infrastructure/` y [la documentación de arquitectura](docs/ARCHITECTURE.md).
+
+## Contrato del registro de programas
+
+`src/domain/programs.ts` exporta `PROGRAMS` como la fuente pública de programas canónicos, `ProgramSlug` como su unión de slugs y `programPath` para generar rutas directas. Los consumidores deben derivar rutas desde estos exports, sin aceptar IDs de proveedores desde el navegador.
+
+```ts
+import { PROGRAMS, programPath, type ProgramSlug } from "@/domain/programs";
+
+const slug: ProgramSlug = PROGRAMS[0].slug;
+const href = programPath(slug); // "/alta-data-te-tire"
+```
+
+`assertProgramRegistry` recibe `programs`, `staticRouteSegments` y `publicRootPaths`; valida que cada slug use kebab-case, sea único y no colisione con reserved segments, static route segments o public-root paths. Los dos últimos inputs deben obtenerse de los directorios inmediatos de `src/app` y de las rutas raíz de `public`, respectivamente, para que una ruta o asset nuevo no vuelva inaccesible un programa.
+
+## Contrato de fuentes de medios por programa
+
+`src/infrastructure/program-media-sources.ts` es un módulo server-only que exporta `PROGRAM_MEDIA_SOURCES`. Su registro exhaustivo asigna a cada `ProgramSlug` únicamente su fuente de YouTube autorizada; los identificadores de playlist no deben llegar desde el navegador ni provenir de parámetros públicos.
+
+`fetchProgramYouTubeFeed` recibe una fuente `ProgramYouTubeSource` del registro y devuelve solamente los episodios normalizados de su playlist. Los consumidores deben resolver la fuente en el servidor y propagar errores del proveedor sin sustituir contenido de otro programa. La protección por cuota de una fuente programática está aislada de la alimentación legacy de Acrox TV.
+
+## API pública de medios por programa
+
+`GET /api/acroxtv-feed/[slug]` solo acepta slugs registrados; un slug desconocido devuelve `404` sin cuerpo. Todas las respuestas usan `Cache-Control: private, no-store, max-age=0`. La respuesta `200` contiene `programSlug`, `episodes`, `instagram` y `live`. Cada fuente puede estar `available` o `stale` con `items` y `asOf` derivado de la caché, `error` sin contenido sustituto, o `unavailable` (como ocurre con `instagram` y `live` en el feed por programa).
 
 </details>

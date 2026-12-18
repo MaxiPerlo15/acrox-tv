@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import ProjectsCatalog from "@/components/ProjectsCatalog";
 import ScrollReveal from "@/components/ScrollReveal";
 import { BRAND_OG_IMAGE_SRC } from "@/domain/site-config";
+import styles from "./Proyectos.module.css";
 
 export const metadata: Metadata = {
   title: {
@@ -45,11 +46,15 @@ export default function ProyectosPage() {
       <Navbar />
       <ScrollReveal />
 
-      <main>
+      <main className={styles.portfolio}>
         <div className="sections-wrapper">
           <section className="section projects-hero" data-reveal>
             <p className="content-kicker-line">
-              <span aria-hidden="true" />
+              <span aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+                  <path d="M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10L2 6l18-4 1 4-18 4ZM6.6 5l3 3.4M13 3.6 16 7" />
+                </svg>
+              </span>
               PROYECTOS
             </p>
             <div className="projects-hero-main">
