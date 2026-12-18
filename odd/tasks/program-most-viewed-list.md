@@ -1,0 +1,28 @@
+# Restore the program Most Viewed list
+Base: Production `main` at `844808d448d8af8b1e23a904faee60e257db6d18`.
+Reference: supplied production screenshots and `Acrox-TV-UI.zip` (`media.js` ranked rows/profile card and corresponding `media.css`). The originally read-only Instagram diagnosis now has a user-approved public-profile card follow-up.
+
+## Specs
+
+- S1: “hay que resolver porque esto no queda como una lista scrolleable como en el design que te pase”
+- S2: “y ver el tema de xq este ig no sale, cuando si es el que esta cargado por env”
+- S3: “Tarjeta del perfil, como en el ZIP (recomendado)”
+
+## Tasks
+
+- T1 — S1 — Restore a bounded, vertically scrollable ranked list for the program’s most-viewed videos; retain program isolation and usable playback — commit: `ef0e480` — focused tests passed.
+- T2 — S2 — Diagnose the global/scoped Instagram difference with read-only production and source evidence — commit: not applicable — done.
+- T3 — S1, S3 — Verify the visual fixes on desktop and mobile, preserve previous behavior, and assess both work units — Chromium/lint/contracts done; normal production build not verified (L7/L9).
+- T4 — S3 — Restore the ZIP-style public Instagram profile card per program without fetching or sharing posts — commit: `2cfed7c` — browser tests passed.
+
+## Log
+
+- L1: /var/folders/zm/dsw2c_6d38bgvds465sgx4dr0000gn/T/TemporaryItems/NSIRD_screencaptureui_OQj6K8/Captura\ de\ pantalla\ 2026-12-17\ a\ la\(s\)\ 10.56.44 p. m..png hay que resolver porque esto no queda como una lista scrolleable como en el design que te pase, /var/folders/zm/dsw2c_6d38bgvds465sgx4dr0000gn/T/TemporaryItems/NSIRD_screencaptureui_Jab0Zy/Captura\ de\ pantalla\ 2026-12-17\ a\ la\(s\)\ 10.57.16 p. m..png y ver el tema de xq este ig no sale, cuando si es el que esta cargado por env
+- L2: Observed screenshots show a horizontal hero-sized Más visto carousel card with blank space and a program Instagram-unavailable card. The supplied static ZIP’s Much Viewed area has compact numbered thumbnail/title buttons, not full carousel cards; ranking data should come from each program’s real episodes/views. The ZIP’s Instagram design is a link to the program public profile, not a token-backed posts feed.
+- L3: Current production smoke: global Instagram 5 posts, no integration error. Scoped activity: Alta Data 27 episodes and Instagram unavailable, Más que Nutrición 19 episodes and Instagram unavailable. No env values or credentials read or changed.
+- L4: User selected “Tarjeta del perfil, como en el ZIP (recomendado)” with description “Mostrar el perfil público propio de Alta Data o Más que Nutrición con «Ver perfil», sin depender del token ni mezclar cuentas.” The separate public handles are already in `src/domain/programs.ts` and match the ZIP. scoped API `unavailable` is not a reason to block linking to the public profiles. Do not present posts or rewire credentials.
+- L5: Ranked list worker `mxscbpow-j-222j` and separate public-profile component/test worker `mxscdng0-k-s8c3` started in disjoint surfaces. Parent owns final adapter and previous unavailable-state assertions where affected. In an isolated exact-production snapshot with only the public isolation test updated, `job-28` observed two expected RED failures: there is no `Ver perfil` link in either program Instagram card when a mismatched scoped feed is rejected. Both earlier wrong-program video assertions were reached and passed. Ready for post-wiring GREEN.
+- L6: Ranked-list worker reproduced three missing-list Chromium assertions RED and passed the three responsive checks GREEN, then ran 15 focused cases plus lint successfully. Scope stayed program-only, including focus return, ranked scroll and restoration of the latest episode. First unit committed as `ef0e480`; native assessed medium/not due. Worker WebKit could not launch with its cache; Chromium touch-emulated the narrow viewports.
+- L7: The Instagram component had two expected RED missing-link browser tests. Parent integrated its server-provided slot for both loading and populated states and replaced only unavailable-placeholder assertions. Production-test setup hit Turbopack's Google font resolution error, a Proxy font mock unsupported by that resolver, then ENOSPC (user explicitly authorized retry). Stale temporary test dependencies were removed, preserving prior evidence. Webpack production fallback passed lint and 27 contracts, then reached a pre-existing Next route-validation issue (`createProgramFeedRoute` export under a route file). No builder, routes, font dependencies or environment settings were changed in the repository.
+- L8: Scratch Webpack development test server exercised actual pages. Combined browser run (`job-33`): 16 passed, 3 failed; failures referenced the replaced Instagram placeholder's `data-reveal` and `.social-card` selectors, not a failed profile request. Corrected these three visual regression checks to keep layout, width, playback and focus invariants while measuring the real profile anchor and testing visible profile data. Recheck `job-34` passed 19/19 Chromium on the combined implementation, including touch-emulated narrow widths and both profile isolation cases. Lint and all 27 contracts passed. The user authorized the retry, not publishing.
+- L9: Normal local Turbopack build with an explicit static fixture (job 35) still failed during font module resolution; do not present this as a successful production build. No production settings, environment values, or font files were edited. `2cfed7c` includes the verified profile card/adapter and updated tests alongside `ef0e480`; native assessed both medium/not due. Native WebKit for the combined candidate was not run. No merge, push, or deploy.
