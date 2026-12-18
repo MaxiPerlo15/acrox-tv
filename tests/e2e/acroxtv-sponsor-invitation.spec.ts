@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const message = "Hola, quiero conocer las opciones para ser sponsor de ACROX TV";
+const invitationName = "Próximamente. Tu marca acá. Ser sponsor de ACROX TV";
 const programs = ["/alta-data-te-tire", "/mas-que-nutricion"] as const;
 
 type VisibilitySample = {
@@ -77,7 +78,7 @@ test("program ribbons offer a full-width, directly actionable sponsor invitation
       const ribbon = page.getByRole("region", { name: "Nos acompañan" });
       await expect(ribbon).toBeVisible();
       const track = ribbon.locator(".sponsor-ribbon-track").first();
-      const invitation = track.getByRole("link", { name: /Próximamente.*Tu marca acá.*Ser sponsor de ACROX TV/ });
+      const invitation = ribbon.getByRole("link", { name: invitationName, exact: true });
       await expect(invitation).toHaveCount(1);
       const configuredNumber = await page.evaluate(() => document.querySelector<HTMLAnchorElement>(".sponsor-ribbon-invitation")?.href);
       expect(configuredNumber).toMatch(new RegExp(`wa\\.me/\\d+\\?text=${encodeURIComponent(message)}`));
@@ -102,14 +103,8 @@ test("program ribbons offer a full-width, directly actionable sponsor invitation
         expect(invitationStyle.shadow).toBe("none");
         expect(invitationStyle.mask).toContain("linear-gradient");
       }
-      if (path === programs[0]) {
-        await expect(track.locator("li")).toHaveCount(6);
-        await expect(track.locator("a[target='_blank'][rel='noopener noreferrer']")).toHaveCount(6);
-      } else {
-        await expect(track.locator("li")).toHaveCount(7);
-        await expect(track.locator(".sponsor-ribbon-invitation")).toHaveCount(7);
-        await expect(track.getByRole("link", { name: /Próximamente.*Tu marca acá.*Ser sponsor de ACROX TV/ })).toHaveCount(1);
-      }
+      await expect(track.locator("li")).toHaveCount(7);
+      await expect(track.locator(".sponsor-ribbon-invitation")).toHaveCount(7);
       const visibleInvitation = ribbon.locator(".sponsor-ribbon-track:not([aria-hidden]) .sponsor-ribbon-invitation").first();
       await ribbon.hover();
       await visibleInvitation.click();
@@ -120,8 +115,7 @@ test("program ribbons offer a full-width, directly actionable sponsor invitation
         await finalCopy.click();
         expect(await page.evaluate(() => sessionStorage.getItem("invitation-click"))).toContain("wa.me/");
       }
-      if (path === programs[0]) await track.locator("a").nth(4).focus();
-      else await ribbon.focus();
+      await ribbon.focus();
       await page.keyboard.press("Tab");
       await expect(visibleInvitation).toBeFocused();
       await expectFocusedItemVisible(visibleInvitation, page, path, width, "invitation-after-tab");
@@ -131,36 +125,38 @@ test("program ribbons offer a full-width, directly actionable sponsor invitation
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(programs[0]);
   const ribbon = page.getByRole("region", { name: "Nos acompañan" });
-  const canonicalTrack = ribbon.locator(".sponsor-ribbon-track:not([aria-hidden])");
   await expect.poll(() => ribbon.locator(".sponsor-ribbon-motion").evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m41)).toBeLessThan(-100);
-  const finalSponsor = canonicalTrack.locator("a").nth(4);
-  await finalSponsor.focus();
+  await ribbon.focus();
   await page.keyboard.press("Tab");
-  const lastInvitation = canonicalTrack.locator(".sponsor-ribbon-invitation");
-  await expect(lastInvitation).toBeFocused();
-  await expectFocusedItemVisible(lastInvitation, page, programs[0], 375, "late-phase-invitation-after-tab");
+  const invitation = ribbon.getByRole("link", { name: invitationName, exact: true });
+  await expect(invitation).toBeFocused();
+  await expectFocusedItemVisible(invitation, page, programs[0], 375, "late-phase-invitation-after-tab");
   await page.keyboard.press("Shift+Tab");
-  await expect(finalSponsor).toBeFocused();
-  await expect.poll(() => finalSponsor.evaluate((element) => { const r = element.getBoundingClientRect(); const v = element.closest(".sponsor-ribbon-viewport")!.getBoundingClientRect(); return r.left >= v.left && r.right <= v.right; })).toBe(true);
+  await expect(ribbon).toBeFocused();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => ribbon.locator(".sponsor-ribbon-motion").evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
-test("hides repeated invitation cells from accessibility while preserving canonical sponsor items", async ({ page }) => {
+test("Alta Data and Nutrition show only the shared no-confirmed-sponsors invitation", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.addInitScript(() => localStorage.setItem("acrox-ga-consent", "rejected"));
   await page.route("https://**", async (route) => route.fulfill({ status: 204, body: "" }));
   await page.route("**/api/acroxtv-feed/**", async (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ episodes: { state: "unavailable" }, instagram: { state: "unavailable" }, live: { state: "unavailable" } }) }));
   await page.route("**/api/acroxtv-feed", async (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ liveItem: null, latestEpisode: null, topEpisode: null, episodes: [], instagram: [], youtubeError: false, instagramError: true }) }));
 
-  for (const [path, expectedItems, expectedVisualCells] of [[programs[0], 6, 6], [programs[1], 1, 7]] as const) {
-    await page.goto(path);
+  for (const path of [programs[1], programs[0]]) {
+    expect((await page.goto(path))?.status()).toBe(200);
     const ribbon = page.getByRole("region", { name: "Nos acompañan" });
     const canonicalTrack = ribbon.locator(".sponsor-ribbon-track:not([aria-hidden])");
-    await expect(canonicalTrack.getByRole("listitem")).toHaveCount(expectedItems);
-    await expect(canonicalTrack.locator("li")).toHaveCount(expectedVisualCells);
-    if (path === programs[1]) await expect(canonicalTrack.getByRole("link", { name: /Próximamente.*Tu marca acá.*Ser sponsor de ACROX TV/ })).toHaveCount(1);
+    await expect(ribbon.getByRole("heading", { name: "Con el apoyo de", exact: true })).toBeVisible();
+    await expect(ribbon.locator("img, a[href*='instagram.com']")).toHaveCount(0);
+    await expect(canonicalTrack.getByRole("listitem")).toHaveCount(1);
+    await expect(canonicalTrack.locator("li")).toHaveCount(7);
+    await expect(ribbon.getByRole("link")).toHaveCount(1);
+    await expect(ribbon.locator(".sponsor-ribbon-invitation[aria-hidden='true'][tabindex='-1']")).toHaveCount(13);
+    const invitation = ribbon.getByRole("link", { name: invitationName, exact: true });
+    await expect(invitation).toHaveAttribute("href", `https://wa.me/5491100000000?text=${encodeURIComponent(message)}`);
   }
 });
 

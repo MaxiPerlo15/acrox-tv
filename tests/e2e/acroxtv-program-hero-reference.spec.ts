@@ -155,7 +155,7 @@ test.describe("program hero reference adaptation", () => {
       await page.goto(program.path);
       const sponsors = page.getByRole("region", { name: "Nos acompañan" });
       await expect(sponsors).toBeVisible();
-      await expect(sponsors.locator(".sponsor-ribbon-track:not([aria-hidden]) li")).toHaveCount(program.path === "/alta-data-te-tire" ? 6 : 7);
+      await expect(sponsors.locator(".sponsor-ribbon-track:not([aria-hidden]) li")).toHaveCount(7);
       await expect(sponsors.getByRole("heading", { name: "Con el apoyo de" })).toHaveCSS("color", "rgb(246, 246, 252)");
       await expect(page.getByRole("region", { name: "Último episodio", exact: true }).locator(".program-media-heading")).toBeVisible();
       const hero = page.getByRole("region", { name: program.title, exact: true });

@@ -384,8 +384,8 @@ test.describe("Acrox TV editorial directory", () => {
       const sponsors = page.getByRole("region", { name: "Nos acompañan" });
       await expect(sponsors).toHaveCount(1);
       await expect(sponsors.getByRole("link", { name: /Próximamente.*Tu marca acá.*Ser sponsor de ACROX TV/ })).toHaveCount(1);
-      await expect(sponsors.locator(".sponsor-ribbon-invitation")).toHaveCount(program.slug === "alta-data-te-tire" ? 2 : 14);
-      await expect(sponsors.locator("img")).toHaveCount(program.slug === "alta-data-te-tire" ? 10 : 0);
+      await expect(sponsors.locator(".sponsor-ribbon-invitation")).toHaveCount(14);
+      await expect(sponsors.locator("img, a[href*='instagram.com']")).toHaveCount(0);
       const isAfterMedia = await page.evaluate(() => {
         const media = document.querySelector(".program-media");
         const sponsors = document.querySelector('[aria-label="Nos acompañan"]');
@@ -530,7 +530,7 @@ test.describe("Acrox TV editorial directory", () => {
       expect(headingCenterDelta).toBeLessThanOrEqual(1);
       await expect(tile).toHaveCount(1);
       await expect(sponsors.getByRole("link", { name: /Próximamente.*Tu marca acá.*Ser sponsor de ACROX TV/ })).toHaveCount(1);
-      await expect(sponsors.locator(".sponsor-ribbon-track:not([aria-hidden]) li")).toHaveCount(program.slug === "alta-data-te-tire" ? 6 : 7);
+      await expect(sponsors.locator(".sponsor-ribbon-track:not([aria-hidden]) li")).toHaveCount(7);
       await expect(sponsors.locator(".sponsor-ribbon-motion")).toHaveCount(1);
 
       await expect(sponsors.getByRole("link", { name: /Próximamente.*Tu marca acá.*Ser sponsor de ACROX TV/ })).toHaveAttribute("href", /https:\/\/wa\.me\/\d+\?text=/);
@@ -544,7 +544,7 @@ test.describe("Acrox TV editorial directory", () => {
     }
   });
 
-  test("renders sponsor and invitation tiles with a tight rail on desktop and mobile", async ({ page }) => {
+  test("renders invitation tiles with a tight rail on desktop and mobile", async ({ page }) => {
     for (const program of PROGRAMS) {
       for (const viewport of [{ width: 1440, height: 900 }, { width: 380, height: 812 }]) {
         await page.setViewportSize(viewport);
@@ -560,7 +560,7 @@ test.describe("Acrox TV editorial directory", () => {
         });
 
         const expectedTileSize = viewport.width < 700 ? 180 : 300;
-        await expect(sponsors.locator(".sponsor-ribbon-track:not([aria-hidden]) li")).toHaveCount(program.slug === "alta-data-te-tire" ? 6 : 7);
+        await expect(sponsors.locator(".sponsor-ribbon-track:not([aria-hidden]) li")).toHaveCount(7);
         expect(metrics).toEqual({ width: expectedTileSize, height: expectedTileSize, gap: "2px" });
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
       }

@@ -1,13 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-const sponsors = [
-  ["Pinar Tenis Las Varillas", "https://www.instagram.com/pinartenislasvarillas/"],
-  ["Magnus", "https://www.instagram.com/empanadasmagnus/"],
-  ["FG Beauty", "https://www.instagram.com/fgbeautyday/"],
-  ["San José", "https://www.instagram.com/distribuidora_sanjose/"],
-  ["Sharol moda", "https://www.instagram.com/sharolmoda/"]
-] as const;
-
 test("keeps the split hero panels flush with inset copy and a separate media section", async ({ page }, testInfo) => {
   await page.addInitScript(() => localStorage.setItem("acrox-ga-consent", "rejected"));
   await page.route("https://**", async (route) => route.fulfill({ status: 204, body: "" }));
@@ -101,7 +93,7 @@ for (const viewport of [
   { name: "desktop", width: 1440, height: 900 },
   { name: "mobile", width: 375, height: 812 }
 ]) {
-  test(`Alta Data sponsor cards are transparent, accessible Instagram links on ${viewport.name}`, async ({ page }) => {
+  test(`Alta Data sponsor invitations fill transparent cards on ${viewport.name}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.route("https://**", async (route) => route.fulfill({ status: 204, body: "" }));
     await page.route("**/api/acroxtv-feed/alta-data-te-tire", async (route) => route.fulfill({
@@ -123,55 +115,40 @@ for (const viewport of [
     const duplicateTrack = tracks.nth(1);
     await expect(duplicateTrack).toHaveAttribute("aria-hidden", "true");
 
-    for (let index = 0; index < sponsors.length; index += 1) {
-      const [name, url] = sponsors[index];
-      const originalLink = originalTrack.getByRole("link", { name });
-      const duplicateLink = duplicateTrack.locator("a").nth(index);
-      await expect(originalLink).toHaveAttribute("href", url);
-      await expect(originalLink).toHaveAttribute("target", "_blank");
-      await expect(originalLink).toHaveAttribute("rel", "noopener noreferrer");
-      await expect(originalLink.locator("img")).toHaveAttribute("alt", name);
-      await expect(duplicateLink).toHaveAttribute("href", url);
-      await expect(duplicateLink).toHaveAttribute("tabindex", "-1");
+    const invitation = ribbon.getByRole("link", { name: "Próximamente. Tu marca acá. Ser sponsor de ACROX TV", exact: true });
+    await expect(invitation).toHaveCount(1);
+    await expect(invitation).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+\?text=/);
+    await expect(invitation).toHaveAttribute("target", "_blank");
+    await expect(invitation).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(ribbon.locator("img, a[href*='instagram.com']")).toHaveCount(0);
+    await expect(originalTrack.locator("a")).toHaveCount(7);
+    await expect(duplicateTrack.locator("a[tabindex='-1']")).toHaveCount(7);
+    expect(await originalTrack.locator("a").evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).tabIndex))).toEqual([0, -1, -1, -1, -1, -1, -1]);
 
-      const card = originalLink.locator("..");
-      const normalBorderWidth = await card.evaluate((element) => getComputedStyle(element).borderWidth);
-      await card.hover();
-      const geometry = await card.evaluate((element) => {
-        const cardRect = element.getBoundingClientRect();
-        const linkRect = element.querySelector("a")!.getBoundingClientRect();
-        const style = getComputedStyle(element);
-        return {
-          card: { x: cardRect.x, y: cardRect.y, width: cardRect.width, height: cardRect.height },
-          link: { x: linkRect.x, y: linkRect.y, width: linkRect.width, height: linkRect.height },
-          backgroundColor: style.backgroundColor,
-          backgroundImage: style.backgroundImage,
-          hoverBackgroundImage: style.backgroundImage,
-          borderWidth: style.borderWidth,
-          before: getComputedStyle(element, "::before").backgroundImage,
-          after: getComputedStyle(element, "::after").backgroundImage
-        };
-      });
-      expect(normalBorderWidth).toBe("0px");
-      expect(geometry.borderWidth).toBe("0px");
-      expect(geometry.link).toEqual(geometry.card);
-      expect(geometry.backgroundColor).toBe("rgba(0, 0, 0, 0)");
-      expect(geometry.backgroundImage).toBe("none");
-      expect(geometry.hoverBackgroundImage).toBe("none");
-      expect(geometry.before).toBe("none");
-      expect(geometry.after).toBe("none");
-    }
-
-    await expect(originalTrack.locator("a")).toHaveCount(6);
-    expect(await originalTrack.locator("a").evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).tabIndex))).toEqual([0, 0, 0, 0, 0, 0]);
-    const firstLink = originalTrack.locator("a").first();
-    await firstLink.focus();
-    await expect(firstLink).toBeFocused();
-    expect(await firstLink.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe("none");
+    const card = originalTrack.locator("li").first();
+    await expect(card).toHaveCSS("border-width", "0px");
+    await expect(card).toHaveCSS("background-image", "none");
+    await card.hover();
+    const geometry = await card.evaluate((element) => ({
+      card: element.getBoundingClientRect().toJSON(),
+      link: element.querySelector("a")!.getBoundingClientRect().toJSON(),
+      before: getComputedStyle(element, "::before").backgroundImage,
+      after: getComputedStyle(element, "::after").backgroundImage
+    }));
+    expect(geometry.link).toEqual(geometry.card);
+    expect(geometry.before).toBe("none");
+    expect(geometry.after).toBe("none");
+    await expect(card).toHaveCSS("border-width", "0px");
+    await expect(card).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(card).toHaveCSS("background-image", "none");
+    await ribbon.focus();
+    await page.keyboard.press("Tab");
+    await expect(invitation).toBeFocused();
+    await expect(invitation).toHaveCSS("outline-style", "solid");
     if (viewport.name === "desktop") {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await firstLink.scrollIntoViewIfNeeded();
-      await originalTrack.locator("li").first().screenshot({ path: "/tmp/program-surface-spacing/alta-data-sponsor-card.png" });
+      await invitation.scrollIntoViewIfNeeded();
+      await card.screenshot({ path: testInfo.outputPath("alta-data-sponsor-card.png") });
     }
   });
 }

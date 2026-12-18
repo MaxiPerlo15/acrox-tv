@@ -43,14 +43,7 @@ export const PROGRAMS = [
     hostNameArtworkSrc: "/programs/hero/nombre-conductora-adtt-trimmed.webp",
     hostNameArtworkAlt: "Luichi Garavoglia, conductora",
     hostNameArtworkWidth: 2101,
-    hostNameArtworkHeight: 259,
-    sponsors: [
-      { name: "Pinar Tenis Las Varillas", logoSrc: "/programs/sponsors/alta-data/pinar-tenis.webp", instagramUrl: "https://www.instagram.com/pinartenislasvarillas/" },
-      { name: "Magnus", logoSrc: "/programs/sponsors/alta-data/magnus.webp", instagramUrl: "https://www.instagram.com/empanadasmagnus/" },
-      { name: "FG Beauty", logoSrc: "/programs/sponsors/alta-data/fg-beauty.webp", instagramUrl: "https://www.instagram.com/fgbeautyday/" },
-      { name: "San José", logoSrc: "/programs/sponsors/alta-data/san-jose.webp", instagramUrl: "https://www.instagram.com/distribuidora_sanjose/" },
-      { name: "Sharol moda", logoSrc: "/programs/sponsors/alta-data/sharol-moda.webp", instagramUrl: "https://www.instagram.com/sharolmoda/" }
-    ]
+    hostNameArtworkHeight: 259
   },
   {
     slug: "mas-que-nutricion",
