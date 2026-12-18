@@ -8,17 +8,8 @@ const sponsors = [
   ["Sharol moda", "https://www.instagram.com/sharolmoda/"]
 ] as const;
 
-test("raises desktop program copy and lowers artwork without shrinking it; preserves mobile composition", async ({ page }) => {
-  const baseline = {
-    "alta-data-te-tire": {
-      1440: { cover: 417.06, host: 53, titleTop: 214, summaryTop: 414.72, actionsTop: 530.06, shift: 24 },
-      1024: { cover: 351.4, host: 52.99, titleTop: 201.19, summaryTop: 354.97, actionsTop: 464.41, shift: 20 }
-    },
-    "mas-que-nutricion": {
-      1440: { cover: 373.28, host: 96.78, titleTop: 214, summaryTop: 414.72, actionsTop: 530.06, shift: 24 },
-      1024: { cover: 307.63, host: 96.78, titleTop: 201.19, summaryTop: 354.97, actionsTop: 464.41, shift: 20 }
-    }
-  } as const;
+test("keeps the split hero panels flush with inset copy and a separate media section", async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem("acrox-ga-consent", "rejected"));
   await page.route("https://**", async (route) => route.fulfill({ status: 204, body: "" }));
   await page.route("**/api/acroxtv-feed/**", async (route) => route.fulfill({
     contentType: "application/json",
@@ -32,81 +23,75 @@ test("raises desktop program copy and lowers artwork without shrinking it; prese
   for (const slug of ["alta-data-te-tire", "mas-que-nutricion"] as const) {
     for (const width of [1440, 1024, 375] as const) {
       await page.setViewportSize({ width, height: width === 375 ? 812 : 960 });
-      await page.addInitScript(() => localStorage.setItem("acrox-ga-consent", "rejected"));
       await page.goto(`/${slug}`);
-      await page.evaluate(async () => {
-        await document.fonts.ready;
-        await Promise.all(Array.from(document.querySelectorAll(".program-hero img"), (image) => (image as HTMLImageElement).decode().catch(() => undefined)));
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      });
       const hero = page.locator(".program-hero");
       const heading = hero.getByRole("heading", { level: 1 });
-      await expect(heading).toBeAttached();
-      const metrics = await hero.evaluate((element) => {
-        const visibleBounds = (image: HTMLImageElement) => {
-          const canvas = document.createElement("canvas");
-          canvas.width = image.naturalWidth;
-          canvas.height = image.naturalHeight;
-          const context = canvas.getContext("2d")!;
-          context.drawImage(image, 0, 0);
-          const alpha = context.getImageData(0, 0, canvas.width, canvas.height).data;
-          let top = canvas.height, bottom = -1;
-          for (let pixel = 3; pixel < alpha.length; pixel += 4) {
-            if (alpha[pixel] > 8) {
-              const y = Math.floor((pixel - 3) / 4 / canvas.width);
-              top = Math.min(top, y);
-              bottom = Math.max(bottom, y);
-            }
-          }
-          const rect = image.getBoundingClientRect();
-          const ratio = canvas.width / canvas.height;
-          const boxRatio = rect.width / rect.height;
-          const contentHeight = getComputedStyle(image).objectFit === "contain" && ratio > boxRatio ? rect.width / ratio : rect.height;
-          const contentTop = rect.top + (rect.height - contentHeight) / 2;
-          return { top: contentTop + top / canvas.height * contentHeight, height: (bottom + 1 - top) / canvas.height * contentHeight };
-        };
-        const kicker = element.querySelector(".program-hero-kicker")!.getBoundingClientRect();
-        const title = element.querySelector("h1")!.getBoundingClientRect();
-        const summary = element.querySelector(".program-hero-summary")!.getBoundingClientRect();
-        const actions = element.querySelector(".program-hero-copy nav")!.getBoundingClientRect();
-        const artwork = element.querySelector(".program-hero-identity")!.getBoundingClientRect();
-        const cover = visibleBounds(element.querySelector(".program-hero-cover") as HTMLImageElement);
-        const host = visibleBounds(element.querySelector(".program-host-name") as HTMLImageElement);
-        const heroRect = element.getBoundingClientRect();
-        const supporting = document.querySelector(".program-supporting") ?? document.querySelector(".program-latest-section")!;
+      const actions = hero.getByRole("navigation", { name: "Acciones del programa" });
+      const latest = actions.getByRole("link", { name: "Ver último programa", exact: true });
+      const instagram = actions.getByRole("link", { name: "Instagram", exact: true });
+      const media = page.getByRole("region", { name: "Programación del programa", exact: true });
+      await expect(heading).toBeVisible();
+      await expect(media).toBeVisible();
+      await expect(latest).toBeVisible();
+      await expect(instagram).toBeVisible();
+      await expect(hero).toHaveCSS("row-gap", "0px");
+      await expect(hero).toHaveCSS("column-gap", "0px");
+      await expect(hero).toHaveCSS("border-radius", width === 375 ? "17px" : "24px");
+      await expect(heading).toHaveCSS("margin-top", "16px");
+      const metrics = await hero.evaluate(async (element) => {
+        await document.fonts.ready;
+        const rect = (selector: string) => element.querySelector(selector)!.getBoundingClientRect().toJSON();
         return {
-          kickerTop: kicker.top, kickerBottom: kicker.bottom, titleTop: title.top,
-          summaryTop: summary.top, actionsTop: actions.top, coverTop: cover.top,
-          coverHeight: cover.height, hostHeight: host.height, artBottom: artwork.bottom,
-          heroBottom: heroRect.bottom, supportingTop: supporting.getBoundingClientRect().top,
-          rowGap: getComputedStyle(element).rowGap, headingClip: getComputedStyle(element.querySelector("h1")!).clip,
-          scrollWidth: document.body.scrollWidth, viewportWidth: innerWidth
+          hero: element.getBoundingClientRect().toJSON(), copy: rect(".program-hero-copy"), art: rect(".program-hero-identity"),
+          kicker: rect(".program-hero-kicker"), title: rect("h1"), summary: rect(".program-hero-summary"),
+          schedule: rect(".program-schedule"), actions: rect(".program-hero-copy nav"),
+          scrollWidth: document.documentElement.scrollWidth
         };
       });
-
-      if (width > 800) {
-        const expected = baseline[slug][width];
-        expect(metrics.rowGap).toBe("0px");
-        expect(metrics.titleTop - metrics.kickerBottom).toBe(14);
-        expect(metrics.kickerTop).toBe(104);
-        expect(metrics.coverTop - metrics.kickerTop).toBeGreaterThanOrEqual(20);
-        expect(Math.abs(metrics.coverHeight - expected.cover) / expected.cover).toBeLessThanOrEqual(.05);
-        expect(Math.abs(metrics.hostHeight - expected.host) / expected.host).toBeLessThanOrEqual(.05);
-        expect(metrics.titleTop).toBeLessThan(expected.titleTop);
-        expect(metrics.summaryTop).toBeLessThan(expected.summaryTop);
-        expect(metrics.actionsTop).toBeLessThan(expected.actionsTop);
-        expect(metrics.artBottom).toBeLessThan(metrics.heroBottom);
-        expect(metrics.artBottom).toBeLessThan(metrics.supportingTop);
-      } else {
-        expect(metrics.headingClip).toBe("rect(0px, 0px, 0px, 0px)");
-        expect(metrics.coverTop).toBeLessThan(metrics.summaryTop);
-        expect(metrics.rowGap).toBe("0px");
-        expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.viewportWidth);
+      const mediaBox = await media.boundingBox();
+      expect(mediaBox).not.toBeNull();
+      const withinPixel = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1);
+      const desktop = width > 900;
+      const inset = desktop ? width * .035 : 20;
+      const gutter = width === 1440 ? width * .068 : width === 1024 ? width * .05 : width * .054;
+      withinPixel(metrics.hero.left, gutter);
+      withinPixel(width - metrics.hero.right, gutter);
+      withinPixel(metrics.hero.top, desktop ? width === 1440 ? 144 : 106 : 88);
+      for (const item of [metrics.kicker, metrics.title, metrics.summary, metrics.schedule, metrics.actions]) {
+        withinPixel(item.left - metrics.copy.left, inset);
+        expect(item.right).toBeLessThanOrEqual(metrics.copy.right - inset + 1);
       }
+      expect(metrics.title.top).toBeGreaterThanOrEqual(metrics.kicker.bottom + 16);
+      expect(metrics.title.top).toBeLessThanOrEqual(metrics.kicker.bottom + 22);
+      withinPixel(metrics.summary.top - metrics.title.bottom, 20);
+      withinPixel(metrics.schedule.top - metrics.summary.bottom, 20);
+      withinPixel(metrics.actions.top - metrics.schedule.bottom, 24);
+      withinPixel(metrics.kicker.top - metrics.copy.top, desktop ? inset : 24);
+      withinPixel(metrics.copy.bottom - metrics.actions.bottom, desktop ? inset : 30);
+      withinPixel(mediaBox!.x, metrics.hero.x);
+      withinPixel(mediaBox!.width, metrics.hero.width);
+      withinPixel(mediaBox!.y - metrics.hero.bottom, Math.max(30, width * .043));
+      if (desktop) {
+        withinPixel(metrics.copy.right, metrics.art.left);
+        withinPixel(metrics.art.top, metrics.hero.top);
+        withinPixel(metrics.art.bottom, metrics.hero.bottom);
+        withinPixel(metrics.copy.top - metrics.hero.top, metrics.hero.bottom - metrics.copy.bottom);
+      } else {
+        withinPixel(metrics.art.top, metrics.hero.top);
+        withinPixel(metrics.art.bottom, metrics.copy.top);
+        withinPixel(metrics.art.width, metrics.copy.width);
+        withinPixel(metrics.art.width / 1.7, metrics.art.height);
+      }
+      expect(metrics.scrollWidth).toBeLessThanOrEqual(width);
 
+      await instagram.press("Shift+Tab");
+      await expect(latest).toBeFocused();
+      await expect(latest).toHaveCSS("outline-style", "solid");
+      await page.keyboard.press("Tab");
+      await expect(instagram).toBeFocused();
+      await expect(instagram).toHaveCSS("outline-style", "solid");
       if (width === 1440 || width === 375) {
-        await page.emulateMedia({ reducedMotion: "reduce" });
-        await page.screenshot({ path: `/tmp/program-surface-spacing/${slug}-${width}.png`, fullPage: true });
+        await page.screenshot({ path: testInfo.outputPath(`${slug}-${width}.png`), fullPage: true, animations: "disabled" });
       }
     }
   }

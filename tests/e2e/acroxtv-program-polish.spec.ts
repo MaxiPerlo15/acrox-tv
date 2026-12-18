@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 const programSlug = "alta-data-te-tire";
 const programPath = `/${programSlug}`;
@@ -84,8 +84,11 @@ function expectWithinGeometryTolerance(actual: number, expected: number) {
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(geometryTolerance);
 }
 
-async function waitForStableFooterLayout(page: Page) {
-  await page.evaluate(async () => {
+async function waitForStableFooterLayout(footer: Locator) {
+  // The shared logo is lazy and its loaded intrinsic ratio changes mobile layout.
+  const logo = footer.getByRole("img", { name: "Logo Acrox" });
+  await expect.poll(() => logo.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await footer.evaluate(async () => {
     await document.fonts.ready;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
@@ -213,7 +216,7 @@ test.describe("program visual polish", () => {
     expect(styles[1]).toEqual(styles[0]);
   });
 
-  test("uses shared-background hero composition on both program routes without narrow-screen overflow", async ({ page }) => {
+  test("uses split hero composition on both program routes without narrow-screen overflow", async ({ page }) => {
     for (const canonicalProgramPath of canonicalProgramPaths) {
       await page.setViewportSize({ width: 380, height: 812 });
       await page.goto(canonicalProgramPath);
@@ -238,7 +241,7 @@ test.describe("program visual polish", () => {
         };
       });
       expect(styles.border).toBe("0px");
-      expect(styles.background).toBe("rgba(0, 0, 0, 0)");
+      expect(styles.background).toBe(canonicalProgramPath.includes("alta-data") ? "rgb(20, 19, 43)" : "rgb(37, 28, 24)");
       expect(styles.backgroundImage).toBe("none");
       expect(styles.boxShadow).toBe("none");
       expect(styles.decoration).toBe("none");
@@ -246,26 +249,28 @@ test.describe("program visual polish", () => {
       const hostName = identity.locator(".program-host-name");
       await expect(artworkImage).toBeVisible();
       await expect(hostName).toBeVisible();
-      await expect(hostName).toHaveAttribute("alt", /conductora/i);
+      await expect(identity).toHaveAccessibleName(canonicalProgramPath.includes("alta-data") ? "Luichi Garavoglia, conductora" : "Romina Cerutti, conductora");
+      await expect(hostName).toHaveAttribute("alt", "");
       const alignment = await hero.evaluate((element) => {
         const heroRect = element.getBoundingClientRect();
         const copy = element.querySelector(".program-hero-copy")!.getBoundingClientRect();
         const art = element.querySelector(".program-hero-identity")!.getBoundingClientRect();
         const kicker = element.querySelector(".program-hero-kicker")!.getBoundingClientRect();
-        return { heroTop: heroRect.top, copyTop: copy.top, artTop: art.top, kickerTop: kicker.top, titleSize: parseFloat(getComputedStyle(element.querySelector("h1")!).fontSize) };
+        return { heroTop: heroRect.top, copyTop: copy.top, artTop: art.top, artBottom: art.bottom, kickerTop: kicker.top, titleSize: parseFloat(getComputedStyle(element.querySelector("h1")!).fontSize) };
       });
-      if (page.viewportSize()!.width > 700) expect(Math.abs(alignment.kickerTop - alignment.artTop)).toBeLessThanOrEqual(1);
-      else expect(alignment.artTop).toBeLessThan(alignment.copyTop);
-      expect(alignment.titleSize).toBeGreaterThanOrEqual(44);
-      expect(alignment.kickerTop - alignment.heroTop).toBeLessThan(120);
+      expect(alignment.artTop).toBe(alignment.heroTop);
+      expect(alignment.artBottom).toBe(alignment.copyTop);
+      expect(alignment.kickerTop - alignment.copyTop).toBe(24);
+      expect(alignment.titleSize).toBeGreaterThanOrEqual(39);
       await expect(artworkImage).toHaveAttribute("src", canonicalProgramPath.includes("alta-data") ? /silueta-luichi\.webp/ : /silueta-conductora-masnutri\.webp/);
       await expect(hostName).toHaveAttribute("src", canonicalProgramPath.includes("alta-data") ? /nombre-conductora-adtt-trimmed\.webp/ : /nombre-conductora-masnutri-trimmed\.webp/);
 
       const identityStyles = await identity.evaluate((element) => {
         const style = getComputedStyle(element);
-        return { border: style.borderTopWidth, background: style.backgroundColor };
+        return { border: style.borderTopWidth, background: style.backgroundImage };
       });
-      expect(identityStyles).toEqual({ border: "0px", background: "rgba(0, 0, 0, 0)" });
+      expect(identityStyles.border).toBe("0px");
+      expect(identityStyles.background).toContain("radial-gradient");
       expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
     }
   });
@@ -274,12 +279,12 @@ test.describe("program visual polish", () => {
     test(`matches home footer shell geometry for both program routes on ${footerParityCase.name}${footerParityCase.tag}`, async ({ page }, testInfo) => {
       await page.setViewportSize(footerParityCase.viewport);
       await page.goto("/");
-      await waitForStableFooterLayout(page);
 
-      const homeShell = page.locator(".site-shell.home-page");
       const homeFooter = page.getByRole("contentinfo");
+      const homeShell = homeFooter.locator("..");
       await homeFooter.scrollIntoViewIfNeeded();
-      await expect(homeFooter).toHaveClass(/is-visible/);
+      await expect(homeFooter).toHaveCSS("opacity", "1");
+      await waitForStableFooterLayout(homeFooter);
 
       const homeFooterMetrics = await readFooterMetrics(homeFooter);
       const homeShellMetrics = await homeShell.evaluate((element) => {
@@ -298,17 +303,17 @@ test.describe("program visual polish", () => {
 
       for (const canonicalProgramPath of canonicalProgramPaths) {
         await page.goto(canonicalProgramPath);
-        await waitForStableFooterLayout(page);
 
-        const programShell = page.locator(".program-page > .program-footer-shell");
-        const programFooter = page.getByRole("contentinfo");
+        const programShell = page.locator(".program-footer-shell");
+        const programFooter = programShell.getByRole("contentinfo");
         await programFooter.scrollIntoViewIfNeeded();
         await expect(programShell).toBeVisible();
         await expect(programFooter).toHaveClass(/is-visible/);
 
+        await waitForStableFooterLayout(programFooter);
         await expect.poll(async () => {
-          const box = await programFooter.boundingBox();
-          return box ? Math.abs(box.height - homeFooterMetrics.height) : Number.POSITIVE_INFINITY;
+          const { height } = await readFooterMetrics(programFooter);
+          return Math.abs(height - homeFooterMetrics.height);
         }).toBeLessThanOrEqual(geometryTolerance);
 
         const programFooterMetrics = await readFooterMetrics(programFooter);

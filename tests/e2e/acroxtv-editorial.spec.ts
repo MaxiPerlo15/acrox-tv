@@ -503,7 +503,7 @@ test.describe("Acrox TV editorial directory", () => {
     await expect(altaDataCover.getByText("ACROX TV", { exact: true })).toHaveCount(0);
   });
 
-  test("uses the shared kicker treatment and repeated sponsor invitations on both program routes", async ({ page }) => {
+  test("keeps the program kicker and centered sponsor heading with one accessible invitation", async ({ page }) => {
     for (const program of PROGRAMS) {
       await page.setViewportSize({ width: 380, height: 812 });
       await page.goto(`/${program.slug}`);
@@ -518,31 +518,23 @@ test.describe("Acrox TV editorial directory", () => {
 
       await expect(title).toBeVisible();
       await expect(programKicker).toHaveText("ACROX TV");
-      await expect(programKicker.locator("span")).toHaveCount(1);
+      await expect(programKicker.locator("svg")).toBeVisible();
+      await expect(programKicker.locator("svg")).toHaveAttribute("aria-hidden", "true");
       await expect(sponsorHeading).toBeVisible();
-      const kickerTypography = await Promise.all([programKicker, sponsorHeading].map((element) => element.evaluate((node) => {
-        const style = getComputedStyle(node);
-        return { color: style.color, fontWeight: style.fontWeight, letterSpacing: style.letterSpacing };
-      })));
-      expect(kickerTypography[1]).toEqual(kickerTypography[0]);
-      await expect(sponsorHeading.locator("span")).toHaveCount(1);
+      await expect(sponsorHeading.locator("span")).toHaveCSS("display", "none");
+      const headingCenterDelta = await sponsorHeading.evaluate((node) => {
+        const heading = node.getBoundingClientRect();
+        const section = node.closest("section")!.getBoundingClientRect();
+        return Math.abs((heading.left + heading.right - section.left - section.right) / 2);
+      });
+      expect(headingCenterDelta).toBeLessThanOrEqual(1);
       await expect(tile).toHaveCount(1);
       await expect(sponsors.getByRole("link", { name: /Próximamente.*Tu marca acá.*Ser sponsor de ACROX TV/ })).toHaveCount(1);
       await expect(sponsors.locator(".sponsor-ribbon-track:not([aria-hidden]) li")).toHaveCount(program.slug === "alta-data-te-tire" ? 6 : 7);
       await expect(sponsors.locator(".sponsor-ribbon-motion")).toHaveCount(1);
 
-      const marker = await programKicker.locator("span").first().evaluate((element) => {
-        const style = getComputedStyle(element);
-        return { width: style.width, height: style.height, background: style.backgroundImage };
-      });
-      expect(marker).toMatchObject({ width: "4px", height: "32px" });
-      expect(marker.background).toContain("linear-gradient");
-      const sponsorMarker = await sponsorHeading.locator("span").evaluate((element) => {
-        const style = getComputedStyle(element);
-        return { width: style.width, height: style.height, background: style.backgroundImage };
-      });
-      expect(sponsorMarker).toMatchObject({ width: "4px", height: "32px" });
-      expect(sponsorMarker.background).toContain("linear-gradient");
+      await expect(sponsors.getByRole("link", { name: /Próximamente.*Tu marca acá.*Ser sponsor de ACROX TV/ })).toHaveAttribute("href", /https:\/\/wa\.me\/\d+\?text=/);
+      await expect(sponsors.locator('.sponsor-ribbon-track[aria-hidden="true"] a:not([tabindex="-1"])')).toHaveCount(0);
       const sponsorSectionStyle = await sponsors.evaluate((element) => {
         const style = getComputedStyle(element);
         return { borderRadius: style.borderRadius, backgroundImage: style.backgroundImage };
@@ -561,9 +553,10 @@ test.describe("Acrox TV editorial directory", () => {
         const sponsors = page.getByRole("region", { name: "Nos acompañan" });
         const tile = sponsors.locator(".sponsor-ribbon-track:not([aria-hidden]) li").first();
         const metrics = await tile.evaluate((element) => {
-          const rect = element.getBoundingClientRect();
+          // Read the actual layout size, not a composited box moving with the rail.
+          const style = getComputedStyle(element);
           const listStyle = getComputedStyle(element.parentElement!);
-          return { width: rect.width, height: rect.height, gap: listStyle.gap };
+          return { width: parseFloat(style.width), height: parseFloat(style.height), gap: listStyle.gap };
         });
 
         const expectedTileSize = viewport.width < 700 ? 180 : 300;

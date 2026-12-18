@@ -207,7 +207,7 @@ test.describe("program media previews", () => {
     expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
-  test("presents a dominant lead preview above three equal home-style media cards on desktop", async ({ page }) => {
+  test("presents a dominant lead preview beside Más visto above the archive row on desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 960 });
 
     const media = page.getByRole("region", { name: "Medios del programa" });
@@ -219,37 +219,30 @@ test.describe("program media previews", () => {
     await expect(cards).toHaveCount(3);
     await settleRevealedCards(cards);
 
-    const [leadBox, outerFrame, previewBox, firstCard, secondCard, thirdCard] = await Promise.all([
+    const [leadBox, outerFrame, previewBox, mostViewed, episodes, instagram, mediaBox] = await Promise.all([
       lead.boundingBox(),
       lead.locator(".program-latest").boundingBox(),
       lead.locator(".program-latest-preview").boundingBox(),
       cards.nth(0).boundingBox(),
       cards.nth(1).boundingBox(),
-      cards.nth(2).boundingBox()
+      cards.nth(2).boundingBox(),
+      media.boundingBox()
     ]);
+    for (const box of [leadBox, outerFrame, previewBox, mostViewed, episodes, instagram, mediaBox]) expect(box).not.toBeNull();
 
-    expect(leadBox).not.toBeNull();
-    expect(outerFrame).not.toBeNull();
-    expect(previewBox).not.toBeNull();
-    expect(firstCard).not.toBeNull();
-    expect(secondCard).not.toBeNull();
-    expect(thirdCard).not.toBeNull();
-
-    expect(previewBox!.width / previewBox!.height).toBeCloseTo(16 / 9, 1);
+    expect(previewBox!.width / previewBox!.height).toBeCloseTo(16 / 9, 2);
     expect(outerFrame!.height).toBeLessThanOrEqual(495.1);
-    expect(Math.abs(outerFrame!.x - firstCard!.x)).toBeLessThanOrEqual(2);
-    expect(Math.abs(outerFrame!.x + outerFrame!.width - (thirdCard!.x + thirdCard!.width))).toBeLessThanOrEqual(2);
-    expect(leadBox!.width).toBeGreaterThan(firstCard!.width * 1.8);
-    expect(Math.abs(leadBox!.width - await media.evaluate((element) => element.getBoundingClientRect().width))).toBeLessThanOrEqual(2);
-    expect(Math.abs(firstCard!.y - secondCard!.y)).toBeLessThanOrEqual(2);
-    expect(Math.abs(secondCard!.y - thirdCard!.y)).toBeLessThanOrEqual(2);
-    expect(Math.abs(firstCard!.height - secondCard!.height)).toBeLessThanOrEqual(2);
-    expect(Math.abs(secondCard!.height - thirdCard!.height)).toBeLessThanOrEqual(2);
-    expect(Math.abs(firstCard!.width - secondCard!.width)).toBeLessThanOrEqual(2);
-    expect(Math.abs(secondCard!.width - thirdCard!.width)).toBeLessThanOrEqual(2);
-    await page.screenshot({ path: "test-results/program-latest-aligned-desktop.png" });
-    expect(firstCard!.x).toBeLessThan(secondCard!.x);
-    expect(secondCard!.x).toBeLessThan(thirdCard!.x);
+    expect(Math.abs(leadBox!.width / mostViewed!.width - 1.85)).toBeLessThanOrEqual(.02);
+    expect(leadBox!.x + leadBox!.width).toBeLessThan(mostViewed!.x);
+    expect(Math.abs(leadBox!.x - mediaBox!.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(mostViewed!.x + mostViewed!.width - (mediaBox!.x + mediaBox!.width))).toBeLessThanOrEqual(2);
+    expect(Math.abs(leadBox!.y - mostViewed!.y)).toBeLessThanOrEqual(2);
+    expect(episodes!.y).toBeGreaterThan(leadBox!.y + leadBox!.height);
+    expect(Math.abs(episodes!.y - instagram!.y)).toBeLessThanOrEqual(2);
+    expect(Math.abs(episodes!.x - leadBox!.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(episodes!.width - leadBox!.width)).toBeLessThanOrEqual(2);
+    expect(Math.abs(instagram!.x - mostViewed!.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(instagram!.width - mostViewed!.width)).toBeLessThanOrEqual(2);
   });
 
   test("stacks the home-style media cards without overflow on mobile", async ({ page }) => {

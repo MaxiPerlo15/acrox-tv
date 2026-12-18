@@ -78,10 +78,13 @@ test.describe("Acrox TV program UI consistency", () => {
         const card = element.querySelector(".social-card")!.getBoundingClientRect();
         const media = element.querySelector(".social-image-wrap")!.getBoundingClientRect();
         const round = (value: number) => Math.round(value * 10) / 10;
-        return { cardHeight: round(card.height), mediaHeight: round(media.height), mediaWidth: round(media.width), mediaCardGap: round(card.bottom - media.bottom) };
+        return { cardLeft: round(card.left), cardWidth: round(card.width), cardHeight: round(card.height), mediaHeight: round(media.height), mediaWidth: round(media.width) };
       })));
       const before = await geometry();
-      expect(Math.abs(before[0].cardHeight - before[1].cardHeight)).toBeLessThanOrEqual(2);
+      // The sidebar's preview widths align; the unavailable notice has no episode metadata row.
+      expect(Math.abs(before[0].cardLeft - before[1].cardLeft)).toBeLessThanOrEqual(2);
+      expect(Math.abs(before[0].cardWidth - before[1].cardWidth)).toBeLessThanOrEqual(2);
+      expect(Math.abs(before[0].mediaHeight - before[1].mediaHeight)).toBeLessThanOrEqual(2);
       for (const item of before) expect(item.mediaWidth / item.mediaHeight).toBeCloseTo(16 / 9, 1);
 
       await youtube.getByRole("button", { name: /Reproducir YouTube fixture/i }).click();

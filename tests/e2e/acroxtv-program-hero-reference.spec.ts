@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 const programs = [
-  { path: "/alta-data-te-tire", title: "Alta Data ¡Te Tire!", schedule: "Jueves · 20:00", instagram: "https://www.instagram.com/altadata.tetire/" },
-  { path: "/mas-que-nutricion", title: "Más que Nutrición", schedule: "Miércoles · 19:30", instagram: "https://www.instagram.com/masquenutricion.lv/" }
+  { path: "/alta-data-te-tire", title: "Alta Data ¡Te Tire!", schedule: "Jueves · 20:00", instagram: "https://www.instagram.com/altadata.tetire/", host: "Luichi Garavoglia, conductora", logo: /alta-data-logo\.png/, portrait: /silueta-luichi\.webp/, lettering: /nombre-conductora-adtt-trimmed\.webp/, titlePlate: "rgb(20, 19, 43)", accent: "rgb(194, 180, 255)", action: "linear-gradient(103deg, rgb(50, 84, 206), rgb(99, 67, 213) 57%, rgb(117, 71, 174))" },
+  { path: "/mas-que-nutricion", title: "Más que Nutrición", schedule: "Miércoles · 19:30", instagram: "https://www.instagram.com/masquenutricion.lv/", host: "Romina Cerutti, conductora", logo: /mas-que-nutricion\.webp/, portrait: /silueta-conductora-masnutri\.webp/, lettering: /nombre-conductora-masnutri-trimmed\.webp/, titlePlate: "rgb(37, 28, 24)", accent: "rgb(250, 193, 141)", action: "none" }
 ];
 
 test.describe("program hero reference adaptation", () => {
@@ -12,68 +12,74 @@ test.describe("program hero reference adaptation", () => {
     await page.route("**/api/acroxtv-feed", async (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ liveItem: null, latestEpisode: null, topEpisode: null, episodes: [], instagram: [], youtubeError: false, instagramError: true }) }));
   });
 
-  test("uses visible artwork pixels as desktop anchors and keeps mobile identity before the description", async ({ page }) => {
+  test("contains the painted artwork in its split panel and keeps mobile identity before the description", async ({ page }, testInfo) => {
+    await page.addInitScript(() => localStorage.setItem("acrox-ga-consent", "rejected"));
     for (const program of programs) {
       for (const viewport of [{ width: 1440, height: 960 }, { width: 375, height: 812 }, { width: 320, height: 812 }]) {
         await page.setViewportSize(viewport);
-        await page.addInitScript(() => localStorage.setItem("acrox-ga-consent", "rejected"));
         await page.goto(program.path);
-        await page.evaluate(async () => { await document.fonts.ready; await Promise.all(Array.from(document.querySelectorAll(".program-hero img"), (image) => (image as HTMLImageElement).decode().catch(() => undefined))); });
-        const hero = page.locator(".program-hero");
-        const heading = hero.getByRole("heading", { level: 1, name: program.title });
-        const metrics = await hero.evaluate((element) => {
-          const pixelBounds = (image: HTMLImageElement) => {
+        const hero = page.getByRole("region", { name: program.title, exact: true });
+        const heading = hero.getByRole("heading", { level: 1, name: program.title, exact: true });
+        const artwork = hero.getByRole("img", { name: program.host, exact: true });
+        await expect(heading).toBeVisible();
+        await expect(heading).toHaveText(program.title);
+        await expect(heading).toHaveCSS("color", "rgb(246, 246, 252)");
+        await expect(artwork).toBeVisible();
+        await expect(hero.getByRole("img")).toHaveCount(1);
+        for (const [selector, src] of [[".program-hero-logo", program.logo], [".program-hero-cover", program.portrait], [".program-host-name", program.lettering]] as const) {
+          const image = artwork.locator(selector);
+          await expect(image).toHaveAttribute("src", src);
+          await expect(image).toHaveAttribute("alt", "");
+          await expect(image).toHaveCSS("object-fit", "contain");
+        }
+        const metrics = await hero.evaluate(async (element) => {
+          await document.fonts.ready;
+          const pixelBounds = async (image: HTMLImageElement) => {
+            await image.decode();
             const canvas = document.createElement("canvas");
-            canvas.width = image.naturalWidth;
-            canvas.height = image.naturalHeight;
+            canvas.width = 128;
+            canvas.height = Math.round(128 * image.naturalHeight / image.naturalWidth);
             const context = canvas.getContext("2d")!;
-            context.drawImage(image, 0, 0);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
             const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
             let top = canvas.height, bottom = -1;
             for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
               if (pixels[(y * canvas.width + x) * 4 + 3] > 8) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
             }
-            const rect = image.getBoundingClientRect();
-            const style = getComputedStyle(image);
-            const sourceRatio = canvas.width / canvas.height;
-            const boxRatio = rect.width / rect.height;
-            const contentHeight = style.objectFit === "contain" && sourceRatio > boxRatio ? rect.width / sourceRatio : rect.height;
-            const contentTop = rect.top + (rect.height - contentHeight) / 2;
-            const visibleTop = contentTop + top / canvas.height * contentHeight;
-            const visibleBottom = contentTop + (bottom + 1) / canvas.height * contentHeight;
-            return { top: visibleTop, bottom: visibleBottom, height: visibleBottom - visibleTop };
+            const box = image.getBoundingClientRect();
+            const height = Math.min(box.height, box.width * image.naturalHeight / image.naturalWidth);
+            const position = getComputedStyle(image).objectPosition.split(" ")[1];
+            const origin = box.top + (box.height - height) * parseFloat(position) / 100;
+            return { top: origin + top / canvas.height * height, bottom: origin + (bottom + 1) / canvas.height * height, height: (bottom + 1 - top) / canvas.height * height, ratio: image.naturalWidth / image.naturalHeight, transparent: pixels.some((alpha, index) => index % 4 === 3 && alpha === 0) };
           };
-          const kicker = element.querySelector(".program-hero-kicker")!.getBoundingClientRect();
-          const cta = element.querySelector(".program-hero-copy nav")!.getBoundingClientRect();
-          const cover = pixelBounds(element.querySelector(".program-hero-cover") as HTMLImageElement);
-          const host = pixelBounds(element.querySelector(".program-host-name") as HTMLImageElement);
-          const title = element.querySelector("h1")!;
-          const headingStyle = getComputedStyle(title);
-          const artRect = element.querySelector(".program-hero-identity")!.getBoundingClientRect();
-          const hostRect = element.querySelector(".program-host-name")!.getBoundingClientRect();
-          const coverRect = element.querySelector(".program-hero-cover")!.getBoundingClientRect();
-          return { coverTop: cover.top, coverHeight: cover.height, hostBottom: host.bottom, hostHeight: host.height, kickerTop: kicker.top, ctaBottom: cta.bottom, artBottom: artRect.bottom, hostRectBottom: hostRect.bottom, coverRectBottom: coverRect.bottom, headingDisplay: headingStyle.display, headingClip: headingStyle.clip, headingPosition: headingStyle.position, summaryTop: element.querySelector(".program-hero-summary")!.getBoundingClientRect().top, coverTopBox: element.querySelector(".program-hero-cover")!.getBoundingClientRect().top, scrollWidth: document.body.scrollWidth, viewportWidth: innerWidth, titleColor: headingStyle.color };
+          const [cover, host, logo] = await Promise.all([".program-hero-cover", ".program-host-name", ".program-hero-logo"].map((selector) => pixelBounds(element.querySelector<HTMLImageElement>(selector)!)));
+          const rect = (selector: string) => element.querySelector(selector)!.getBoundingClientRect().toJSON();
+          return { cover, host, logo, art: rect(".program-hero-identity"), copy: rect(".program-hero-copy"), title: rect("h1"), summary: rect(".program-hero-summary"), scrollWidth: document.documentElement.scrollWidth };
         });
-        if (viewport.width > 700) {
-          const baseline = program.path.includes("alta") ? { coverHeight: 417.06, hostHeight: 53 } : { coverHeight: 373.28, hostHeight: 96.78 };
-          expect(metrics.coverTop - metrics.kickerTop, `${program.path} visible cover below kicker`).toBeGreaterThanOrEqual(20);
-          expect(Math.abs(metrics.coverHeight - baseline.coverHeight) / baseline.coverHeight).toBeLessThanOrEqual(.05);
-          expect(Math.abs(metrics.hostHeight - baseline.hostHeight) / baseline.hostHeight).toBeLessThanOrEqual(.05);
-          expect(metrics.titleColor).toBe("rgb(245, 247, 255)");
-        } else {
-          await expect(heading).toBeAttached();
-          expect(metrics.headingDisplay).not.toBe("none");
-          expect(metrics.headingClip).toBe("rect(0px, 0px, 0px, 0px)");
-          expect(metrics.headingPosition).toBe("absolute");
-          expect(metrics.coverTopBox).toBeLessThan(metrics.summaryTop);
-          expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.viewportWidth);
-          const order = await hero.evaluate((element) => Array.from(element.children).map((child) => (child as HTMLElement).classList.contains("program-hero-identity") ? "artwork" : (child as HTMLElement).classList.contains("program-hero-copy") ? "copy" : "kicker"));
-          expect(order).toEqual(["kicker", "artwork", "copy"]);
+        expect(metrics.cover.ratio).toBeCloseTo(1122 / 1402, 2);
+        expect(metrics.cover.transparent).toBe(true);
+        expect(metrics.cover.height).toBeGreaterThan(metrics.art.height * .6);
+        expect(metrics.host.height).toBeGreaterThan(metrics.art.width * .025);
+        expect(metrics.logo.height).toBeGreaterThan(metrics.art.width * .08);
+        for (const image of [metrics.cover, metrics.host, metrics.logo]) {
+          expect(image.top).toBeGreaterThanOrEqual(metrics.art.top - 1);
+          expect(image.bottom).toBeLessThanOrEqual(metrics.art.bottom + 1);
         }
-        await expect(hero.getByRole("link", { name: "Ver último programa" })).toHaveAttribute("href", "#ultimo-programa");
+        expect(metrics.host.top).toBeGreaterThan(metrics.cover.top);
+        if (viewport.width > 900) {
+          expect(Math.abs(metrics.copy.right - metrics.art.left)).toBeLessThanOrEqual(1);
+          expect(Math.abs(metrics.art.width - metrics.copy.width)).toBeLessThanOrEqual(1);
+          expect(metrics.title.right).toBeLessThan(metrics.art.left);
+        } else {
+          expect(Math.abs(metrics.art.bottom - metrics.copy.top)).toBeLessThanOrEqual(1);
+          expect(metrics.host.bottom).toBeLessThan(metrics.title.top);
+          expect(metrics.title.bottom).toBeLessThan(metrics.summary.top);
+          expect(Math.abs(metrics.art.width / metrics.art.height - 1.7)).toBeLessThan(.01);
+        }
+        expect(metrics.scrollWidth).toBeLessThanOrEqual(viewport.width);
+        await expect(hero.getByRole("link", { name: "Ver último programa", exact: true })).toHaveAttribute("href", "#ultimo-programa");
         if (viewport.width === 1440 || viewport.width === 375) {
-          await page.emulateMedia({ reducedMotion: "reduce" });
-          await page.screenshot({ path: `/tmp/program-surface-spacing/hero-reference-${program.path.slice(1)}-${viewport.width}.png`, fullPage: true });
+          await page.screenshot({ path: testInfo.outputPath(`hero-reference-${program.path.slice(1)}-${viewport.width}.png`), fullPage: true, animations: "disabled" });
         }
       }
     }
@@ -128,53 +134,64 @@ test.describe("program hero reference adaptation", () => {
     await expect(logo).toHaveAttribute("alt", /logo.*Más que Nutrición/i);
   });
 
-  test("matches home CTA and program display typography while placing the factual schedule before actions", async ({ page }) => {
+  test("preserves Home CTAs and themes the split program hero with the schedule before actions", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 960 });
+    await page.addInitScript(() => localStorage.setItem("acrox-ga-consent", "rejected"));
+    await page.goto("/");
+    const homeHero = page.getByRole("main").locator("#inicio");
+    await expect(homeHero.getByRole("heading", { level: 1, name: "Producción audiovisual integral para eventos, marcas y proyectos culturales.", exact: true })).toBeVisible();
+    const proposal = homeHero.getByRole("link", { name: "Solicitar Propuesta", exact: true });
+    const projects = homeHero.getByRole("link", { name: "Ver Nuestros Proyectos", exact: true });
+    await expect(proposal).toBeVisible();
+    await expect(proposal).toHaveAttribute("href", "#contacto");
+    await expect(proposal).toHaveCSS("background-image", /linear-gradient/);
+    await expect(proposal).toHaveCSS("border-radius", "999px");
+    await expect(proposal).toHaveCSS("font-weight", "700");
+    await expect(projects).toBeVisible();
+    await expect(projects).toHaveAttribute("href", "/proyectos");
+    await page.screenshot({ path: testInfo.outputPath("program-hero-home-ds-1440.png") });
+
     for (const program of programs) {
-      await page.addInitScript(() => localStorage.setItem("acrox-ga-consent", "rejected"));
-      await page.goto("/");
-      const homeStyles = await page.evaluate(() => {
-        const button = getComputedStyle(document.querySelector(".hero-actions .btn.primary")!);
-        const title = getComputedStyle(document.querySelector("#inicio h1")!);
-        const accent = getComputedStyle(document.querySelector("#inicio .hero-title-accent")!);
-        return { button: [button.padding, button.borderRadius, button.backgroundImage, button.fontWeight], title: [title.fontFamily, title.fontSize], accent: accent.backgroundImage };
-      });
-      if (program === programs[0]) await page.screenshot({ path: "/tmp/program-surface-spacing/program-hero-home-ds-1440.png" });
       await page.goto(program.path);
-      await expect(page.locator(".sponsor-ribbon")).toBeVisible();
-      await expect(page.locator(".sponsor-ribbon-track:not([aria-hidden]) li")).toHaveCount(program.path === "/alta-data-te-tire" ? 6 : 7);
-      await expect(page.locator(".program-media-heading")).toBeVisible();
-      const hero = page.locator(".program-hero");
+      const sponsors = page.getByRole("region", { name: "Nos acompañan" });
+      await expect(sponsors).toBeVisible();
+      await expect(sponsors.locator(".sponsor-ribbon-track:not([aria-hidden]) li")).toHaveCount(program.path === "/alta-data-te-tire" ? 6 : 7);
+      await expect(sponsors.getByRole("heading", { name: "Con el apoyo de" })).toHaveCSS("color", "rgb(246, 246, 252)");
+      await expect(page.getByRole("region", { name: "Último episodio", exact: true }).locator(".program-media-heading")).toBeVisible();
+      const hero = page.getByRole("region", { name: program.title, exact: true });
+      const heading = hero.getByRole("heading", { level: 1, name: program.title, exact: true });
       const schedule = hero.locator(".program-schedule");
-      const cta = hero.getByRole("link", { name: "Ver último programa" });
+      const actions = hero.getByRole("navigation", { name: "Acciones del programa", exact: true });
+      const latest = actions.getByRole("link", { name: "Ver último programa", exact: true });
+      const instagram = actions.getByRole("link", { name: "Instagram", exact: true });
+      await expect(hero).toHaveCSS("background-color", program.titlePlate);
+      await expect(hero).toHaveCSS("border-radius", "24px");
+      await expect(hero.locator(".program-hero-kicker")).toHaveCSS("color", program.accent);
       await expect(schedule).toHaveText(program.schedule);
-      await expect(schedule).toHaveCSS("text-transform", "uppercase");
-      expect(await hero.evaluate((element) => {
+      await expect(schedule).toBeVisible();
+      const order = await hero.evaluate((element) => {
         const summary = element.querySelector(".program-hero-summary")!;
         const schedule = element.querySelector(".program-schedule")!;
-        return Boolean(summary.compareDocumentPosition(schedule) & Node.DOCUMENT_POSITION_FOLLOWING);
-      })).toBe(true);
-      await expect(cta).toHaveAttribute("class", "btn primary");
-      const [programButtonStyle, programTitleStyle, programAccent, eyebrowColors] = await Promise.all([
-        cta.evaluate((element) => { const s = getComputedStyle(element); return [s.padding, s.borderRadius, s.backgroundImage, s.fontWeight]; }),
-        hero.locator("h1").evaluate((element) => { const s = getComputedStyle(element); return [s.fontFamily, s.fontSize, s.lineHeight, s.letterSpacing]; }),
-        hero.locator("h1 span").last().evaluate((element) => getComputedStyle(element).backgroundImage),
-        hero.evaluate((element) => {
-          const kicker = getComputedStyle(element.querySelector(".program-hero-kicker")!).color;
-          const sponsorHeading = document.querySelector(".sponsor-ribbon h2");
-          const sponsor = sponsorHeading ? getComputedStyle(sponsorHeading).color : null;
-          const latest = getComputedStyle(document.querySelector(".program-media-heading")!).color;
-          return [kicker, sponsor, latest];
-        })
-      ]);
-      expect(programButtonStyle).toEqual(homeStyles.button);
-      expect(programTitleStyle[0]).toBe(homeStyles.title[0]);
-      expect(parseFloat(programTitleStyle[1])).toBeGreaterThan(parseFloat(homeStyles.title[1]));
-      expect(parseFloat(programTitleStyle[2])).toBeCloseTo(parseFloat(programTitleStyle[1]) * 1.04, 1);
-      expect(parseFloat(programTitleStyle[3])).toBeCloseTo(-parseFloat(programTitleStyle[1]) * .02, 1);
-      expect(programAccent).toBe(homeStyles.accent);
-      expect(eyebrowColors[0]).toBe(eyebrowColors[2]);
-      if (eyebrowColors[1]) expect(eyebrowColors[0]).toBe(eyebrowColors[1]);
+        const actions = element.querySelector(".program-hero-copy nav")!;
+        return [Boolean(summary.compareDocumentPosition(schedule) & Node.DOCUMENT_POSITION_FOLLOWING), Boolean(schedule.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING), schedule.getBoundingClientRect().bottom < actions.getBoundingClientRect().top];
+      });
+      expect(order).toEqual([true, true, true]);
+      await expect(heading).toBeVisible();
+      await expect(heading).toHaveCSS("font-family", /Exo 2/);
+      const fontSize = 1440 * .055;
+      await expect(heading).toHaveCSS("font-size", `${fontSize}px`);
+      await expect(heading).toHaveCSS("line-height", `${fontSize}px`);
+      await expect(heading).toHaveCSS("letter-spacing", "-5.148px");
+      await expect(latest).toBeVisible();
+      await expect(latest).toHaveAttribute("href", "#ultimo-programa");
+      await expect(latest).toHaveCSS("padding", "10px 18px");
+      await expect(latest).toHaveCSS("border-radius", "80px");
+      await expect(latest).toHaveCSS("font-weight", "700");
+      await expect(latest).toHaveCSS("background-image", program.action);
+      if (program.action === "none") await expect(latest).toHaveCSS("background-color", "rgb(247, 189, 139)");
+      await expect(latest).toHaveCSS("transition-duration", "0s");
+      await expect(instagram).toBeVisible();
+      await expect(instagram).toHaveAttribute("href", program.instagram);
     }
   });
   for (const program of programs) {
