@@ -1,0 +1,335 @@
+.home {
+  --home-bg: #07080e;
+  --home-edge: #ffffff20;
+  --home-muted: #b8bacb;
+  --home-label: #b0a0ff;
+  --home-gradient: linear-gradient(103deg, #4c75ff 0%, #795bff 57%, #b57fff 100%);
+  --home-gutter: 6.8vw;
+  --home-width: min(1360px, 100% - 2 * var(--home-gutter));
+  background: var(--home-bg);
+  color: #fdfdff;
+}
+
+.main > section { scroll-margin-top: 80px; }
+
+.main > :global(.section) {
+  width: var(--home-width);
+  max-width: none;
+  margin: 0 auto;
+  padding: clamp(64px, 6vw, 105px) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.home .main > :global(.section) + :global(.section) { border-top: 1px solid var(--home-edge); }
+.home .main > :global(#acroxtv) { padding-top: clamp(36px, 3.2vw, 62px); }
+
+.home .main :global(.section) h2 {
+  max-width: none;
+  margin: 10px 0 14px;
+  color: #fdfdff;
+  font-family: var(--font-body), sans-serif;
+  font-size: clamp(2.2rem, 3.5vw, 3.75rem);
+  font-weight: 700;
+  letter-spacing: -.066em;
+  line-height: 1.08;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.home .main :global(:is(.content-kicker-line, .about-kicker-line, .contact-kicker-line)) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--home-label);
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .15em;
+}
+
+.home .main :global(:is(.content-kicker-line, .about-kicker-line, .contact-kicker-line) > span:first-child) {
+  width: 22px;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--home-gradient);
+}
+
+.home .main :global(:is(.program-directory-heading, .home-projects-teaser-head)) { margin-bottom: 30px; }
+.home .main :global(.home-projects-teaser-head) { display: block; }
+.home .main :global(:is(.program-directory-heading, .home-projects-teaser-head) > p:last-child) {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--home-muted);
+  line-height: 1.55;
+}
+
+.main :global(.program-directory-grid) { gap: clamp(18px, 2vw, 32px); }
+
+.altaDataPoster {
+  --poster-background:
+    radial-gradient(circle, #e7bdff66 1px, transparent 1.4px) 0 0 / 7px 7px,
+    repeating-conic-gradient(from -40deg at 69% 67%, #0500492e 0deg, transparent 7deg, transparent 14deg),
+    linear-gradient(124deg, transparent 40%, #22bcff70 45%, #a0eeff 45.4%, #3b57ff 45.9%, transparent 53%),
+    radial-gradient(ellipse at 80% 58%, #ff5cce, #9321cc 23%, transparent 57%),
+    linear-gradient(125deg, #101552, #2026a6 51%, #551294 90%);
+  --poster-host: url("/acrox-ui/home/silueta-luichi.webp");
+  --poster-host-width: 57%;
+  --poster-logo-width: 39%;
+}
+
+.nutritionPoster {
+  --poster-background:
+    repeating-radial-gradient(ellipse 53% 112% at 80% 110%, transparent 0% 62%, #fff9e477 62.25% 62.6%, transparent 62.85% 65%),
+    radial-gradient(circle at 74% 80%, #f0a860 0 31%, transparent 31.3%),
+    linear-gradient(125deg, #f4c595, #ffebc8 56%, #d49158);
+  --poster-host: url("/acrox-ui/home/silueta-conductora-masnutri.webp");
+  --poster-host-width: 52%;
+  --poster-logo-width: 32%;
+}
+
+.home .main :global(.program-directory-card) {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.home .main :global(.program-directory-card)::after { content: none; }
+.home .main :global(.program-directory-card-art) {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  aspect-ratio: 1.91;
+  padding: 0 0 0 7%;
+  overflow: hidden;
+  justify-items: start;
+  border: 1px solid #ffffff1c;
+  border-radius: 20px;
+  background: var(--poster-background);
+}
+
+.home .main :global(.program-directory-card-art)::before {
+  content: "";
+  position: absolute;
+  inset: 6% 0 0 0;
+  z-index: -1;
+  background: var(--poster-host) right top / var(--poster-host-width) auto no-repeat;
+}
+
+.home .main :global(.program-directory-card-logo) { width: var(--poster-logo-width); max-height: 77%; }
+.home .main :global(.program-directory-card-placeholder) {
+  width: 45%;
+  min-height: 0;
+  padding: 8px;
+  border-color: #ffffff77;
+  background: #11101de8;
+}
+
+.home .main :global(.program-directory-card-copy) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 20px 0 0;
+}
+
+.home .main :global(.program-directory-card-copy)::after {
+  content: "→" / "";
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid #ffffff43;
+  border-radius: 50%;
+}
+
+.home .main :global(.program-directory-card:hover .program-directory-card-copy)::after { background: #4930ad; }
+.home .main :global(.program-directory-card-copy > div) { max-width: none; }
+.home .main :global(.program-directory-card-copy h3) {
+  font-family: var(--font-body), sans-serif;
+  font-size: clamp(1.25rem, 1.8vw, 1.65rem);
+  letter-spacing: -.045em;
+}
+.home .main :global(.program-directory-card-copy p) { margin-top: 7px; color: var(--home-muted); }
+
+.home .main :global(.home-projects-teaser-grid) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.home .main :global(:is(#proyectos .home-projects-teaser-card, .service-card)) {
+  min-height: 0;
+  border-color: var(--home-edge);
+  background: linear-gradient(140deg, #131522, #0d0f19);
+  box-shadow: none;
+}
+
+.home .main :global(:is(#proyectos .home-projects-teaser-card, .service-card):is(:hover, :focus-within)) {
+  border-color: #a695f67d;
+}
+
+.home .main :global(.home-projects-teaser-card)::after,
+.home .main :global(.service-card)::after { content: none; }
+
+.home .main :global(.home-projects-teaser-media) { aspect-ratio: 16 / 9; }
+.home .main :global(.home-projects-teaser-body) { gap: 12px; padding: 16px; }
+.home .main :global(.home-projects-teaser-body h3) {
+  display: block;
+  min-height: 0;
+  overflow: visible;
+  line-height: 1.32;
+  letter-spacing: -.035em;
+}
+.home .main :global(.home-projects-teaser-pill) {
+  min-height: 0;
+  color: rgb(var(--category-accent-rgb));
+  font-size: .79rem;
+  letter-spacing: normal;
+  line-height: 1.2;
+  text-transform: none;
+}
+.home .main :global(.home-projects-teaser-cta) { color: #e1e3ee; }
+.home .main :global(#proyectos .home-projects-teaser-card--cta) {
+  align-items: center;
+  gap: 10px;
+  padding: 20px 14px;
+  background: radial-gradient(ellipse at 50% -10%, #35307177, transparent 70%), #10101d;
+  text-align: center;
+}
+.home .main :global(.home-projects-teaser-plus) { width: 58px; height: 58px; flex: none; margin: 0; }
+.home .main :global(.home-projects-teaser-main-button) {
+  justify-content: center;
+  min-height: 44px;
+  color: #d3caff;
+  font-size: .9rem;
+}
+
+.home .main :global(.services-header) { padding-inline: 0; }
+.home .main :global(.services-header)::before { content: none; }
+.home .main :global(.services-badge) { color: var(--home-label); }
+.home .main :global(.services-subheading) { margin-bottom: 34px; color: var(--home-muted); }
+.home .main :global(.services-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; padding-inline: 0; }
+.home .main :global(.service-card) { padding: clamp(20px, 1.95vw, 32px); }
+.home .main :global(.service-card h3) {
+  font-family: var(--font-body), sans-serif;
+  font-size: clamp(1.12rem, 1.5vw, 1.45rem);
+  letter-spacing: -.045em;
+}
+.home .main :global(.service-card p) { margin-bottom: 22px; color: var(--home-muted); }
+.home .main :global(.service-cta) { min-height: 44px; padding: 8px 17px; text-transform: none; }
+
+.home .main :global(.about-grid) {
+  grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+  align-items: center;
+  gap: clamp(24px, 7vw, 105px);
+}
+.home .main :global(.about-media) {
+  aspect-ratio: 1.07;
+  min-height: 0;
+  max-height: none;
+  align-self: center;
+  border: 0;
+  border-radius: 18px;
+  background: #141522;
+  box-shadow: none;
+}
+.home .main :global(.about-media)::after { content: none; }
+.home .main :global(.about-image) { object-position: 50% 0; filter: none; }
+.home .main :global(.about-copy h2) { display: block; filter: none; }
+.home .main :global(:is(.about-title-main, .about-title-accent)) { font: inherit; letter-spacing: inherit; }
+.home .main :global(.about-title-main) { background: none; color: inherit; }
+.home .main :global(.about-secondary-grid) { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); margin-top: 14px; }
+.home .main :global(.about-copy p:not(.about-kicker-line)) { color: var(--home-muted); font-size: 1rem; line-height: 1.6; }
+
+.home .main > :global(#contacto) {
+  width: 100%;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: clamp(28px, 7vw, 105px);
+  align-items: start;
+  padding-inline: max(var(--home-gutter), (100% - 1360px) / 2);
+  background: radial-gradient(ellipse at 12% 0%, #161539, transparent 62%), #0c0d16;
+}
+.home .main :global(#contacto)::before { content: none; }
+.home .main :global(#contacto .contact-heading) { display: block; }
+.home .main :global(#contacto .contact-copy) { display: block; color: var(--home-muted); }
+.home .main :global(#contacto .contact-form) { min-width: 0; padding: 0; border: 0; background: transparent; }
+.home .main :global(#contacto .contact-form .grid.two) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.home .main :global(#contacto .contact-form :is(input:not([type="checkbox"]), textarea, .service-select-trigger)) {
+  width: 100%;
+  min-width: 0;
+  background: #10111b;
+}
+.home .main :global(#contacto .contact-form .contact-submit-button) {
+  min-height: 50px;
+  border-radius: 999px;
+  background: linear-gradient(105deg, #345fff, #6f42ef 87%);
+  color: #fff;
+}
+
+.footer { width: var(--home-width); margin-inline: auto; }
+.home .footer :global(.footer) {
+  margin: 0;
+  padding-block: 34px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.home .footer :global(.footer)::before { content: none; }
+
+/* Shared components retain their behavior, but the home composition does not reveal or move. */
+.home .main *, .home .main *::before, .home .main *::after,
+.home .footer *, .home .footer *::before, .home .footer *::after { animation: none !important; transition: none !important; }
+.home .main :global(:is([data-reveal], #quienes-somos .about-copy, #quienes-somos .about-media, #contacto > div, #contacto .contact-form)),
+.home .footer :global([data-reveal]) { opacity: 1; transform: none; }
+.home .main :global(:is(.service-card, .home-projects-teaser-card, .home-projects-teaser-main-button, .home-projects-teaser-main-button span, .service-cta, .contact-submit-button, .social-link):is(:hover, :focus-within, :active)),
+.home .main :global(.home-projects-teaser-card--cta:hover .home-projects-teaser-main-button),
+.home .main :global(.home-projects-teaser-card--cta:focus-visible .home-projects-teaser-main-button),
+.home .main :global(.home-projects-teaser-card--cta:hover .home-projects-teaser-main-button span[aria-hidden="true"]),
+.home .main :global(.home-projects-teaser-card--cta:focus-visible .home-projects-teaser-main-button span[aria-hidden="true"]) { transform: none; }
+.home .main :is(a, button, input, textarea):focus-visible { outline: 2px solid #c3b2ff; outline-offset: 3px; }
+.home .main :global(.home-projects-teaser-link):focus-visible { outline-offset: -3px; }
+
+@media (max-width: 1279px) {
+  .home .main :global(.home-projects-teaser-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .home .main :global(#proyectos .home-projects-teaser-card--cta) { grid-column: 1 / -1; }
+  .home .main :global(.home-projects-teaser-main-button) { width: auto; }
+}
+
+@media (max-width: 1130px) {
+  .home { --home-gutter: 5vw; }
+  .home .main :global(.services-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .home .main :global(.home-projects-teaser-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home .main > :global(#contacto) { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+}
+
+@media (max-width: 700px) {
+  .home { --home-gutter: 5.4vw; }
+  .main > section { scroll-margin-top: 64px; }
+  .main > :global(.section) { padding-block: 46px; }
+  .home .main > :global(#acroxtv) { padding-top: 34px; }
+  .home .main :global(.section) h2 { font-size: clamp(1.9rem, 8vw, 2.5rem); }
+  .home .main :global(:is(.program-directory-heading, .home-projects-teaser-head)) { margin-bottom: 22px; }
+  .main :global(.program-directory-grid) { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .home .main :global(.program-directory-card-art) { aspect-ratio: 1.77; border-radius: 15px; }
+  .home .main :global(.program-directory-card-copy) { padding-top: 15px; }
+  .home .main :global(.about-grid) { grid-template-columns: minmax(0, 1fr); }
+  .home .main :global(.about-media) { aspect-ratio: 1.22; }
+  .home .main :global(#contacto .contact-form .grid.two) { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 610px) {
+  .home .main :global(:is(.home-projects-teaser-grid, .services-grid)) { grid-template-columns: minmax(0, 1fr); }
+  .home .main :global(.home-projects-teaser-body) { padding: 20px; }
+  .home .main :global(.service-card) { padding: 23px; }
+}

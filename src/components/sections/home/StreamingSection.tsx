@@ -1,10 +1,16 @@
 import ProgramDirectoryCard from "@/components/ProgramDirectoryCard";
 import { PROGRAMS } from "@/domain/programs";
+import styles from "@/app/home-design.module.css";
+
+const posterThemes = {
+  "alta-data-te-tire": styles.altaDataPoster,
+  "mas-que-nutricion": styles.nutritionPoster
+};
 
 const StreamingSection = () => {
   return (
     <section id="acroxtv" className="section program-directory" aria-labelledby="acroxtv-directory-title">
-      <div className="program-directory-heading" data-reveal>
+      <div className="program-directory-heading">
         <p className="content-kicker-line">
           <span aria-hidden="true" />
           <span>ACROX TV</span>
@@ -14,7 +20,9 @@ const StreamingSection = () => {
       </div>
       <div className="program-directory-grid" role="region" aria-label="Programas de Acrox TV">
         {PROGRAMS.map((program) => (
-          <ProgramDirectoryCard key={program.slug} program={program} />
+          <div key={program.slug} className={posterThemes[program.slug]}>
+            <ProgramDirectoryCard program={program} />
+          </div>
         ))}
       </div>
     </section>

@@ -54,11 +54,26 @@ test.describe("home program design-system alignment", () => {
       const hero = page.locator(".home-page .hero");
       await expect(hero.locator(".hero-metrics")).toHaveCount(0);
       const programHeading = page.locator("#acroxtv");
+      const projectsSection = page.locator("#proyectos");
+      const staticSectionHeadings = [
+        programHeading.getByRole("heading", { level: 2, name: "Dos programas. Una señal." }),
+        projectsSection.getByRole("heading", { level: 2, name: "Proyectos destacados de Acrox" })
+      ];
+      for (const heading of staticSectionHeadings) {
+        await expect(heading).toBeVisible();
+        // Check the painted heading and its ancestors before scrolling can trigger a reveal.
+        expect(await heading.evaluate((node) => {
+          for (let element: Element | null = node; element && element.tagName !== "MAIN"; element = element.parentElement) {
+            const style = getComputedStyle(element);
+            if (style.opacity !== "1" || style.transform !== "none" || style.animationName !== "none" || style.transitionDuration !== "0s") return false;
+          }
+          return true;
+        })).toBe(true);
+      }
       await programHeading.scrollIntoViewIfNeeded();
-      await expect(programHeading.locator(".program-directory-heading")).toHaveClass(/is-visible/);
       await expect(programHeading.getByText("ACROX TV", { exact: true })).toBeVisible();
       await expect(programHeading.getByText(/PROGRAMACIÓN ORIGINAL/)).toHaveCount(0);
-      const accent = hero.locator(".hero-title-accent");
+      const accent = hero.getByText("audiovisual", { exact: true });
       const gradient = await accent.evaluate((element) => {
         const style = getComputedStyle(element);
         const token = getComputedStyle(document.documentElement).getPropertyValue("--brand-accent-gradient").trim();
@@ -75,17 +90,14 @@ test.describe("home program design-system alignment", () => {
         return getComputedStyle(element).backgroundImage === expected;
       })).toBe(true);
 
-      const projectsSection = page.locator("#proyectos");
-      await projectsSection.scrollIntoViewIfNeeded();
-      await expect(projectsSection).toHaveClass(/is-visible/);
       const projectsCard = projectsSection.locator(".home-projects-teaser-card").first();
       await projectsCard.scrollIntoViewIfNeeded();
       const programCard = programHeading.locator(".program-directory-card").first();
       await programCard.scrollIntoViewIfNeeded();
-      for (const image of [
-        ...await projectsCard.locator("img[loading='lazy']").all(),
-        ...await programCard.locator("img").all()
-      ]) {
+      const projectImage = projectsCard.locator("img[loading='lazy']");
+      const programImage = programCard.locator("img");
+      for (const image of [projectImage, programImage]) {
+        await expect(image).toBeVisible();
         await expect.poll(() => image.evaluate((element) => {
           const img = element as HTMLImageElement;
           return img.complete && img.naturalWidth > 0;
@@ -94,30 +106,29 @@ test.describe("home program design-system alignment", () => {
       await expect(programCard).toHaveClass(/home-projects-teaser-card/);
       await expect(programHeading.locator(".program-directory-card-meta")).toHaveCount(0);
       await expect(programCard).toContainText(/Alta Data|Nutrición/);
-      const surface = async (locator: typeof projectsCard) => locator.evaluate((element) => {
-        const style = getComputedStyle(element);
-        return { background: style.backgroundImage, borderRadius: style.borderRadius, borderColor: style.borderColor, boxShadow: style.boxShadow };
-      });
-      expect(await surface(programCard)).toEqual(await surface(projectsCard));
+      await expect(projectsCard).toHaveCSS("background-image", /linear-gradient/);
+      await expect(programCard).toHaveCSS("background-image", "none");
+      const poster = programCard.locator(".program-directory-card-art");
+      await expect(poster).toHaveCSS("background-image", /radial-gradient/);
+      await expect(poster).toHaveCSS("border-radius", viewport.width === 375 ? "15px" : "20px");
+      const posterBox = (await poster.boundingBox())!;
+      expect(posterBox.width / posterBox.height).toBeCloseTo(viewport.width === 375 ? 1.77 : 1.91, 2);
       await expect(programCard).toHaveAttribute("href", /\/(alta-data-te-tire|mas-que-nutricion)$/);
-      const cardHoverSurface = async (locator: typeof projectsCard) => locator.evaluate((element) => {
-        const style = getComputedStyle(element);
-        return { transform: style.transform, borderColor: style.borderColor, boxShadow: style.boxShadow };
-      });
-      const settleCardTransitions = async (locator: typeof projectsCard) => locator.evaluate(async (element) => {
-        // Flush styles so newly triggered CSS transitions are observable.
-        void getComputedStyle(element).transform;
-        const transitions = element.getAnimations().filter((animation) =>
-          Number.isFinite(animation.effect?.getComputedTiming().endTime)
-        );
-        await Promise.all(transitions.map((animation) => animation.finished));
-      });
+
+      // The distinct card treatments still provide hover feedback, without moving either card.
+      const projectBorder = await projectsCard.evaluate((element) => getComputedStyle(element).borderColor);
+      const arrowColor = () => programCard.locator(".program-directory-card-copy").evaluate((element) =>
+        getComputedStyle(element, "::after").backgroundColor
+      );
+      const restingArrow = await arrowColor();
       await projectsCard.hover();
-      await settleCardTransitions(projectsCard);
-      const projectsHover = await cardHoverSurface(projectsCard);
+      await expect(projectsCard).not.toHaveCSS("border-color", projectBorder);
+      await expect(projectsCard).toHaveCSS("transform", "none");
+      await expect(projectsCard).toHaveCSS("transition-duration", "0s");
       await programCard.hover();
-      await settleCardTransitions(programCard);
-      await expect.poll(() => cardHoverSurface(programCard)).toEqual(projectsHover);
+      await expect.poll(arrowColor).not.toBe(restingArrow);
+      await expect(programCard).toHaveCSS("transform", "none");
+      await expect(programCard).toHaveCSS("transition-duration", "0s");
       const secondProgramCard = programHeading.locator(".program-directory-card").nth(1);
       await programCard.focus();
       await expect(programCard).toBeFocused();
