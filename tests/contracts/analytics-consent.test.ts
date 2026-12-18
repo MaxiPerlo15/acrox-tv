@@ -12,7 +12,7 @@ test("GA4 helpers require explicit grant and queue only approved fields", () => 
     set cookie(value: string) { cookieWrites.push(value); },
     head: { appendChild: () => undefined },
     querySelector: () => null,
-    createElement: () => ({ dataset: {}, set async(_value: boolean) {}, set src(_value: string) {} })
+    createElement: () => Object.assign(new EventTarget(), { dataset: {}, async: false, src: "" })
   };
   Object.defineProperty(globalThis, "window", { configurable: true, value: fakeWindow });
   Object.defineProperty(globalThis, "document", { configurable: true, value: fakeDocument });
