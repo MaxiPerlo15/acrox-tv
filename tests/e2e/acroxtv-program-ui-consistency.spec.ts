@@ -56,7 +56,7 @@ test.describe("Acrox TV program UI consistency", () => {
     expect(cardDetails.map(({ arrowElements }) => arrowElements)).toEqual([0, 0]);
   });
 
-  test("keeps mixed-platform media aligned through playback at desktop and mobile widths", async ({ page }) => {
+  test("keeps the ranking and Instagram aligned through featured playback at desktop and mobile widths", async ({ page }) => {
     await page.route("**/api/acroxtv-feed/alta-data-te-tire", async (route) => {
       await route.fulfill({ contentType: "application/json", body: JSON.stringify({
         programSlug: "alta-data-te-tire",
@@ -69,29 +69,31 @@ test.describe("Acrox TV program UI consistency", () => {
     for (const viewport of [{ width: 1440, height: 960 }, { width: 375, height: 812 }]) {
       await page.setViewportSize(viewport);
       await page.goto("/alta-data-te-tire");
-      const youtube = page.locator(".program-media-row__cards .platform-block.youtube").first();
+      const ranking = page.getByRole("region", { name: "Más visto" });
+      const rankedEpisode = ranking.getByRole("button", { name: "Reproducir YouTube fixture" });
       const instagram = page.locator(".program-media-row__cards .platform-block.instagram");
-      await expect(youtube.locator(".social-card")).toBeVisible();
+      await expect(rankedEpisode).toBeVisible();
       await expect(instagram.locator(".social-card")).toBeVisible();
 
-      const geometry = async () => Promise.all([youtube, instagram].map((platform) => platform.evaluate((element) => {
+      const instagramGeometry = () => instagram.evaluate((element) => {
         const card = element.querySelector(".social-card")!.getBoundingClientRect();
         const media = element.querySelector(".social-image-wrap")!.getBoundingClientRect();
         const round = (value: number) => Math.round(value * 10) / 10;
         return { cardLeft: round(card.left), cardWidth: round(card.width), cardHeight: round(card.height), mediaHeight: round(media.height), mediaWidth: round(media.width) };
-      })));
-      const before = await geometry();
-      // The sidebar's preview widths align; the unavailable notice has no episode metadata row.
-      expect(Math.abs(before[0].cardLeft - before[1].cardLeft)).toBeLessThanOrEqual(2);
-      expect(Math.abs(before[0].cardWidth - before[1].cardWidth)).toBeLessThanOrEqual(2);
-      expect(Math.abs(before[0].mediaHeight - before[1].mediaHeight)).toBeLessThanOrEqual(2);
-      for (const item of before) expect(item.mediaWidth / item.mediaHeight).toBeCloseTo(16 / 9, 1);
+      });
+      const before = await instagramGeometry();
+      const rankingBox = await ranking.boundingBox();
+      expect(rankingBox).not.toBeNull();
+      expect(Math.abs(rankingBox!.x - before.cardLeft)).toBeLessThanOrEqual(2);
+      expect(Math.abs(rankingBox!.width - before.cardWidth)).toBeLessThanOrEqual(2);
+      expect(before.mediaWidth / before.mediaHeight).toBeCloseTo(16 / 9, 1);
 
-      await youtube.getByRole("button", { name: /Reproducir YouTube fixture/i }).click();
-      const player = youtube.locator("iframe[title='YouTube fixture']");
+      await rankedEpisode.click();
+      const featured = page.locator(".program-latest-preview");
+      const player = featured.locator("iframe[title='YouTube fixture']");
       await expect(player).toBeVisible();
       const playerBox = await player.boundingBox();
-      const mediaBox = await youtube.locator(".social-image-wrap").boundingBox();
+      const mediaBox = await featured.boundingBox();
       expect(playerBox).not.toBeNull();
       expect(mediaBox).not.toBeNull();
       expect(Math.abs(playerBox!.x - mediaBox!.x)).toBeLessThanOrEqual(1);
@@ -100,8 +102,8 @@ test.describe("Acrox TV program UI consistency", () => {
       expect(Math.abs(playerBox!.height - mediaBox!.height)).toBeLessThanOrEqual(1);
       await page.keyboard.press("Escape");
       await expect(player).toHaveCount(0);
-      const after = await geometry();
-      expect(after).toEqual(before);
+      await expect(rankedEpisode).toBeFocused();
+      expect(await instagramGeometry()).toEqual(before);
     }
   });
 

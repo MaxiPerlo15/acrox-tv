@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { loadAcroxTvFeedClient, loadProgramFeedClient } from "@/application/acroxtv-feed.client";
 import SocialCarousel from "@/components/SocialCarousel";
 import { InstagramIcon, TvGhostIcon, YouTubeIcon } from "@/components/icons";
 import type { AcroxTvFeedResponse, EpisodeItem, MediaSurface, ProgramFeedResponse } from "@/domain/acroxtv-feed";
 import type { SocialContentItem } from "@/domain/social-content";
 import { publicEnv } from "@/lib/public-env";
+import mostViewedStyles from "./ProgramMostViewed.module.css";
 import styles from "./ProgramPage.module.css";
 
 const EMPTY_FEED: AcroxTvFeedResponse = {
@@ -245,61 +246,37 @@ const youtubeEmbedUrl = (episode: EpisodeItem) =>
 
 type ProgramEpisodePreviewProps = {
   episode: EpisodeItem;
-  className: string;
+  isOpen: boolean;
+  playerRef: RefObject<HTMLDivElement | null>;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  onOpen: () => void;
 };
 
-const ProgramEpisodePreview = ({ episode, className }: ProgramEpisodePreviewProps) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-
-  const close = () => {
-    setIsOpen(false);
-    requestAnimationFrame(() => triggerRef.current?.focus());
-  };
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && !rootRef.current?.contains(target)) close();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown, { capture: true });
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown, { capture: true });
-    };
-  }, [isOpen]);
-
-  return (
-    <div ref={rootRef} className={className}>
-      {isOpen ? (
-        <iframe
-          src={youtubeEmbedUrl(episode)}
-          title={episode.title}
-          loading="lazy"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-        />
-      ) : (
-        <button
-          ref={triggerRef}
-          type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label={`Reproducir ${episode.title}`}
-          aria-expanded={isOpen}
-        >
-          <Image src={episode.thumbnailUrl} alt={episode.title} fill sizes="(max-width: 700px) 100vw, 800px" loading="lazy" />
-          <span className="inline-play-badge">Reproducir</span>
-        </button>
-      )}
-    </div>
-  );
-};
+const ProgramEpisodePreview = ({ episode, isOpen, playerRef, triggerRef, onOpen }: ProgramEpisodePreviewProps) => (
+  <div id="program-featured-player" ref={playerRef} className="program-latest-preview">
+    {isOpen ? (
+      <iframe
+        key={episode.videoId}
+        src={youtubeEmbedUrl(episode)}
+        title={episode.title}
+        loading="lazy"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowFullScreen
+      />
+    ) : (
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={onOpen}
+        aria-label={`Reproducir ${episode.title}`}
+        aria-expanded={isOpen}
+      >
+        <Image src={episode.thumbnailUrl} alt={episode.title} fill sizes="(max-width: 700px) 100vw, 800px" loading="lazy" />
+        <span className="inline-play-badge">Reproducir</span>
+      </button>
+    )}
+  </div>
+);
 
 const ProgramInstagramUnavailableCard = () => (
   <section className="platform-block instagram" aria-label="Instagram" aria-live="polite">
@@ -317,51 +294,159 @@ export const ProgramMediaSection = ({ programSlug }: ProgramMediaSectionProps) =
   const [feed, setFeed] = useState<ProgramFeedResponse | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     void loadProgramFeedClient(programSlug).then((response) => {
-      setFeed(response.programSlug === programSlug ? response : unavailableProgramFeed(programSlug));
+      if (!cancelled) setFeed(response.programSlug === programSlug ? response : unavailableProgramFeed(programSlug));
     });
+    return () => { cancelled = true; };
   }, [programSlug]);
 
-  if (!feed) return <section id="ultimo-programa" className="program-media" aria-label="Último episodio"><p className="program-media-loading">Cargando programación...</p></section>;
+  if (feed?.programSlug !== programSlug) return <section id="ultimo-programa" className="program-media" aria-label="Último episodio"><p className="program-media-loading">Cargando programación...</p></section>;
+  return <ScopedProgramMedia key={programSlug} feed={feed} />;
+};
+
+const ScopedProgramMedia = ({ feed }: { feed: ProgramFeedResponse }) => {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [playback, setPlayback] = useState<"closed" | "featured" | "ranking">("closed");
+  const playerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<HTMLButtonElement | null>(null);
+  const rankingRef = useRef<HTMLElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
 
   const episodes = episodeItems(feed.episodes);
   const latestEpisode = episodes[0];
-  const mostViewed = [...episodes].sort((left, right) => right.viewCount - left.viewCount).slice(0, 3);
+  const mostViewed = useMemo(() => [...episodes].sort((left, right) => right.viewCount - left.viewCount), [episodes]);
   const isEpisodeState = feed.episodes.state === "available" || feed.episodes.state === "stale";
+  const featuredEpisode = episodes.find((episode) => episode.videoId === selectedId) ?? latestEpisode;
+  const isArchive = featuredEpisode?.videoId !== latestEpisode?.videoId;
+  const isOpen = playback !== "closed";
+  const showClose = isOpen && (playback === "ranking" || isArchive);
+
+  const closePreview = useCallback(() => {
+    setPlayback("closed");
+    requestAnimationFrame(() => {
+      const origin = returnFocusRef.current;
+      (origin?.isConnected ? origin : triggerRef.current)?.focus();
+    });
+  }, []);
+
+  const playRankedEpisode = (episode: EpisodeItem, origin: HTMLButtonElement) => {
+    returnFocusRef.current = origin;
+    setSelectedId(episode.videoId);
+    setPlayback("ranking");
+    requestAnimationFrame(() => closeRef.current?.focus());
+  };
+
+  const resetLatest = () => {
+    setSelectedId(null);
+    setPlayback("closed");
+    requestAnimationFrame(() => triggerRef.current?.focus());
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closePreview();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && ![playerRef, rankingRef, actionsRef].some((ref) => ref.current?.contains(target))) closePreview();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown, { capture: true });
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown, { capture: true });
+    };
+  }, [isOpen, closePreview]);
 
   return (
     <section className="program-media" aria-label="Programación del programa">
       <section className="program-media-row" aria-label="Medios del programa">
         <section id="ultimo-programa" className="program-latest-section" aria-label="Último episodio">
-          <p className={`${styles.latestEyebrow} program-media-heading`}>Último episodio</p>
+          <div className={mostViewedStyles.featuredHeading}>
+            <p className={`${styles.latestEyebrow} program-media-heading`}>{isArchive ? "Episodio seleccionado" : "Último episodio"}</p>
+            {showClose || isArchive ? (
+              <div className={mostViewedStyles.actions} ref={actionsRef}>
+                {showClose ? <button ref={closeRef} type="button" onClick={closePreview}>Cerrar reproductor</button> : null}
+                {isArchive ? <button type="button" onClick={resetLatest}>Volver al último</button> : null}
+              </div>
+            ) : null}
+          </div>
           <div className="program-latest" data-reveal="program-latest">
             {feed.episodes.state === "error" ? (
               <p className="program-media-error" role="alert">
                 No pudimos cargar la programación de YouTube para este programa.
               </p>
-            ) : latestEpisode ? (
-              <ProgramEpisodePreview episode={latestEpisode} className="program-latest-preview" />
+            ) : featuredEpisode ? (
+              <ProgramEpisodePreview
+                episode={featuredEpisode}
+                isOpen={isOpen}
+                playerRef={playerRef}
+                triggerRef={triggerRef}
+                onOpen={() => {
+                  returnFocusRef.current = null;
+                  setPlayback("featured");
+                  if (isArchive) requestAnimationFrame(() => closeRef.current?.focus());
+                }}
+              />
             ) : (
               <p className="program-empty-message">{isEpisodeState ? "No hay episodios atribuidos a este programa." : "La programación de YouTube aún no está disponible para este programa."}</p>
             )}
           </div>
+          {isArchive ? <p className={mostViewedStyles.featuredTitle} role="status">{featuredEpisode.title}</p> : null}
         </section>
         <div className="social-feeds-stack social-feeds-stack--three program-media-row__cards">
-         <SocialCarousel
-           title="Más visto"
-           platform="youtube"
-           items={isEpisodeState ? mostViewed.map(mapEpisodeToSocialItem) : []}
-           isLoading={false}
-           emptyMessage="No hay episodios atribuidos a este programa."
-           integrationErrorMessage="No pudimos cargar la programación de YouTube para este programa."
-           hasIntegrationError={feed.episodes.state === "error"}
-           fallbackHref={publicEnv.youtubeUrl}
-           fallbackCtaLabel="Ir al canal de YouTube"
-           showIndicators={false}
-           lazyImages
-           dataReveal="program-most-viewed"
-           ariaLabel="Más visto"
-         />
+         {isEpisodeState && mostViewed.length ? (
+           <section ref={rankingRef} className={mostViewedStyles.section} aria-label="Más visto" data-reveal="program-most-viewed">
+             <h2 className="program-media-heading">Más visto</h2>
+             <ol
+               className={mostViewedStyles.list}
+               role="list"
+               aria-label="Ranking por reproducciones"
+               tabIndex={mostViewed.length > 3 ? 0 : undefined}
+             >
+               {mostViewed.map((episode, index) => (
+                 <li key={episode.videoId}>
+                   <button
+                     type="button"
+                     className={mostViewedStyles.row}
+                     aria-label={`Reproducir ${episode.title}`}
+                     aria-controls="program-featured-player"
+                     aria-current={selectedId === episode.videoId || undefined}
+                     onClick={(event) => playRankedEpisode(episode, event.currentTarget)}
+                   >
+                     <span className={mostViewedStyles.rank} aria-hidden="true">{index + 1}</span>
+                     <span className={mostViewedStyles.cover} aria-hidden="true">
+                       <Image src={episode.thumbnailUrl} alt="" fill sizes="(max-width: 860px) 64px, 112px" loading="lazy" />
+                       <span className={mostViewedStyles.play}>
+                         <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" focusable="false"><path d="M5 3v10l8-5z" /></svg>
+                       </span>
+                     </span>
+                     <span className={mostViewedStyles.title}>{episode.title}</span>
+                   </button>
+                 </li>
+               ))}
+             </ol>
+           </section>
+         ) : (
+           <SocialCarousel
+             title="Más visto"
+             platform="youtube"
+             items={[]}
+             isLoading={false}
+             emptyMessage="No hay episodios atribuidos a este programa."
+             integrationErrorMessage="No pudimos cargar la programación de YouTube para este programa."
+             hasIntegrationError={feed.episodes.state === "error"}
+             fallbackHref={publicEnv.youtubeUrl}
+             fallbackCtaLabel="Ir al canal de YouTube"
+             showIndicators={false}
+             dataReveal="program-most-viewed"
+             ariaLabel="Más visto"
+           />
+         )}
          <SocialCarousel
            title="Episodios"
            platform="youtube"
