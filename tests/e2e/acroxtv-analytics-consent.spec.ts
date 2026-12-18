@@ -257,6 +257,39 @@ test("restored accepted choice loads GA and emits one landing pageview", async (
   expect(scripts).toHaveLength(1);
 });
 
+test("revoking after script completion does not replay the consumed view on the same URL", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route(/google-analytics\.com|googletagmanager\.com/, async (route) => {
+    requests.push(route.request().url());
+    await route.fulfill({ status: 200, contentType: "application/javascript", body: gaScript });
+  });
+  await page.goto("/privacy?utm_source=probe");
+  const url = page.url();
+  const preferences = page.getByRole("button", { name: "Preferencias de analítica" });
+  const accept = page.getByRole("button", { name: "Aceptar analítica" });
+  const pageviews = () => page.evaluate(() => [...((window as MockGaWindow).__gaConsumed ?? []), ...((window as MockGaWindow).__gaCalls ?? [])]
+    .filter((command) => command[0] === "event" && command[1] === "page_view")
+    .map((command) => (command[2] as { page_location: string }).page_location));
+  const savedChoice = () => page.evaluate(() => localStorage.getItem("acrox-ga-consent"));
+
+  expect(requests).toEqual([]);
+  await accept.click();
+  await expect.poll(pageviews).toEqual([url]);
+  await preferences.click();
+  await page.getByRole("button", { name: "Retirar consentimiento" }).click();
+  await expect.poll(savedChoice).toBe("rejected");
+  expect(await pageviews()).toEqual([url]);
+
+  await preferences.click();
+  await accept.click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect.poll(savedChoice).toBe("accepted");
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(page).toHaveURL(url);
+  expect(await pageviews()).toEqual([url]);
+  expect(requests).toHaveLength(1);
+});
+
 test("revoking before script completion flushes no stale grant or events; reaccept reuses script", async ({ page }) => {
   let releaseScript!: () => void;
   const scriptPaused = new Promise<void>((resolve) => { releaseScript = resolve; });

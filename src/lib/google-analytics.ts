@@ -6,6 +6,7 @@ export type AnalyticsChoice = "accepted" | "rejected";
 
 let explicitlyGranted = false;
 let scriptRequested = false;
+let pendingQueue: unknown[] | undefined;
 
 export function readAnalyticsChoice(): AnalyticsChoice | null {
   try {
@@ -30,25 +31,32 @@ function removeAccessibleGaCookies(): void {
   }
 }
 
-function purgeQueuedGaCommands(target: AnalyticsWindow): void {
-  if (!Array.isArray(target.dataLayer)) return;
+function purgeQueuedGaCommands(target: AnalyticsWindow, pendingPageViewUrl?: string): boolean {
+  if (!Array.isArray(target.dataLayer)) return false;
+  let discardedPageView = false;
   const retained = target.dataLayer.filter((entry) => {
     if (!entry || typeof entry !== "object" || !("0" in entry)) return true;
-    const command = entry as { 0?: unknown; 1?: unknown; 2?: { analytics_storage?: unknown } };
+    const command = entry as { 0?: unknown; 1?: unknown; 2?: { analytics_storage?: unknown; page_location?: unknown } };
     if (command[0] === "config" && command[1] === GA_ID) return false;
-    if (command[0] === "event" && (command[1] === "page_view" || command[1] === "click_enviar_whatsapp" || command[1] === "contact_form_start" || command[1] === "contact_form_invalid_submit")) return false;
+    if (command[0] === "event" && command[1] === "page_view") {
+      if (pendingPageViewUrl && command[2]?.page_location === pendingPageViewUrl) discardedPageView = true;
+      return false;
+    }
+    if (command[0] === "event" && (command[1] === "click_enviar_whatsapp" || command[1] === "contact_form_start" || command[1] === "contact_form_invalid_submit")) return false;
     return !(command[0] === "consent" && command[1] === "update" && command[2]?.analytics_storage === "granted");
   });
   target.dataLayer.splice(0, target.dataLayer.length, ...retained);
+  return discardedPageView;
 }
 
-export function disableAnalytics(): void {
+export function disableAnalytics(lastTrackedUrl?: string): boolean {
   const target = window as unknown as AnalyticsWindow;
   // GA checks this flag before collecting, including when its script finishes loading later.
   target[`ga-disable-${GA_ID}`] = true;
   explicitlyGranted = false;
-  purgeQueuedGaCommands(target);
+  const discardedPageView = purgeQueuedGaCommands(target, target.dataLayer === pendingQueue ? lastTrackedUrl : undefined);
   removeAccessibleGaCookies();
+  return discardedPageView;
 }
 
 export function enableAnalytics(): void {
@@ -69,6 +77,9 @@ export function enableAnalytics(): void {
     script.dataset.acroxGa = "true";
     if (!scriptRequested && !document.querySelector('script[data-acrox-ga="true"]')) {
       scriptRequested = true;
+      pendingQueue = dataLayer;
+      // Loaded GA may leave consumed commands in dataLayer; they no longer count as pending.
+      script.addEventListener("load", () => { pendingQueue = undefined; }, { once: true });
       document.head.appendChild(script);
     }
   }

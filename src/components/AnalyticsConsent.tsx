@@ -76,11 +76,7 @@ export default function AnalyticsConsent() {
     saveAnalyticsChoice(next);
     setChoice(next);
     if (next === "accepted") enableAnalytics();
-    else {
-      disableAnalytics();
-      // The previous pageview may have been purged before GA loaded.
-      lastTrackedUrl.current = "";
-    }
+    else if (disableAnalytics(lastTrackedUrl.current)) lastTrackedUrl.current = "";
     setOpen(false);
     window.requestAnimationFrame(() => opener.current?.focus());
   };
