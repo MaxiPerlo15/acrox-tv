@@ -8,7 +8,7 @@ import {
   WhatsAppIcon,
   YouTubeIcon
 } from "@/components/icons";
-import { BRAND_COPY, BRAND_LOGO_SRC, BUSINESS, OFFICE } from "@/domain/site-config";
+import { BRAND_COPY, BRAND_LOGO_SRC, BUSINESS, GOOGLE_BUSINESS_PROFILE_URL, OFFICE } from "@/domain/site-config";
 import { env } from "@/lib/env";
 
 type FooterProps = {
@@ -18,7 +18,6 @@ type FooterProps = {
 
 const mapsQuery = OFFICE.mapsQuery;
 const mapsEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(mapsQuery)}&output=embed`;
-const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
 
 const Footer = ({ anchorPrefix = "", brandHref = `${anchorPrefix}#inicio` }: FooterProps) => {
   const footerNavLinks = [
@@ -106,7 +105,7 @@ const Footer = ({ anchorPrefix = "", brandHref = `${anchorPrefix}#inicio` }: Foo
             />
           </div>
           <a
-            href={mapsUrl}
+            href={GOOGLE_BUSINESS_PROFILE_URL}
             className="footer-map-link"
             target="_blank"
             rel="noopener noreferrer"
