@@ -12,6 +12,12 @@ test.describe("Local SEO business identity", () => {
       "tel:+5493533589122"
     );
 
+    const profileUrl = "https://www.google.com/maps/place/Acrox/data=!4m2!3m1!1s0x0:0x4b479cc4a5e06a8b";
+    await expect(page.getByRole("link", { name: "Ver en Google Maps", exact: true })).toHaveAttribute(
+      "href",
+      profileUrl
+    );
+
     const localBusiness = await page
       .locator('script[type="application/ld+json"]')
       .evaluateAll((scripts) => {
@@ -25,8 +31,8 @@ test.describe("Local SEO business identity", () => {
       name: "Acrox",
       category: "Produccion audiovisual",
       telephone: "+54 9 3533 58-9122",
-      hasMap: "https://maps.app.goo.gl/arCeG8gFUdbLLaY48",
-      sameAs: expect.arrayContaining(["https://maps.app.goo.gl/arCeG8gFUdbLLaY48"]),
+      hasMap: profileUrl,
+      sameAs: expect.arrayContaining([profileUrl]),
       address: {
         "@type": "PostalAddress",
         streetAddress: "Tucuman 32",
