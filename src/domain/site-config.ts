@@ -1,5 +1,5 @@
 export const SITE_URL = "https://acrox.com.ar";
-export const GOOGLE_BUSINESS_PROFILE_URL = "https://maps.app.goo.gl/arCeG8gFUdbLLaY48";
+export const GOOGLE_BUSINESS_PROFILE_URL = "https://www.google.com/maps/place/Acrox/data=!4m2!3m1!1s0x0:0x4b479cc4a5e06a8b";
 export const BRAND_LOGO_SRC = "/logo-acrox-blanco.png";
 export const BRAND_LOGO_HERO_SRC = "/logo-acrox-hero.png";
 export const BRAND_LOGO_NAV_SRC = "/logo-acrox-navbar.png";
